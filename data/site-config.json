@@ -10,23 +10,23 @@
   },
   "events": [
     {
-      "id": "evt_1796889190710",
+      "id": "evt_1797256843529",
       "title": "2nd Winter Skate Championship",
       "category": "District Championship",
       "year": "2026",
-      "date": "20th December 2026",
-      "startDateTime": "2026-12-20T10:00",
-      "endDateTime": "2026-12-20T16:30",
-      "deadline": "2026-12-20T23:59:59+05:30",
-      "location": "S.S. Children Academy (Tentative)",
+      "date": "27th December 2026",
+      "startDateTime": "2026-12-27T09:30",
+      "endDateTime": "2026-12-27T04:00",
+      "deadline": "2026-12-27T09:00:00+05:30",
+      "location": "S.S. Children Academy",
       "feeType": "online",
       "payToOrganizer": false,
       "baseFee": 500,
       "gatewayPercent": 2,
       "gstPercent": 18,
-      "image": "",
-      "description": "",
-      "body": "",
+      "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1797256747/2winter_y66j9h.jpg",
+      "description": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
+      "body": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
       "showOnTicker": true,
       "showDeadlineOnTicker": false,
       "isRegistrationActive": false,
@@ -50,7 +50,7 @@
       "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1788882417/event-selection-trial-rsfi-2026.jpg",
       "description": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "body": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
-      "showOnTicker": true,
+      "showOnTicker": false,
       "isRegistrationActive": true,
       "archived": false
     },
@@ -396,5 +396,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-10T07:53:20.811Z"
+  "lastUpdated": "2026-12-14T14:02:14.139Z"
 }
