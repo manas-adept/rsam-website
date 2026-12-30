@@ -434,7 +434,7 @@
         "location": "Central Academy, Lucknow",
         "category": "State Championship",
         "enabled": true,
-        "displayOrder": 1,
+        "displayOrder": 4,
         "description": "High-octane moments and victory celebrations from the UPRSA State Championship in Lucknow."
       },
       {
@@ -446,18 +446,7 @@
         "location": "DMR Hospital, Moradabad",
         "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
         "enabled": true,
-        "displayOrder": 4
-      },
-      {
-        "folderId": "felicitaion_ceremony_dmr_2026",
-        "cloudinarySubfolder": "rsam_website/events/felicitaion_ceremony_dmr_2026",
-        "title": "Moradabad Skaters Felicitation at DMR Hospital",
-        "date": "August 2026",
-        "location": "DMR Hospital, Moradabad",
-        "category": "Felicitation",
-        "enabled": true,
-        "displayOrder": 2,
-        "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists."
+        "displayOrder": 3
       }
     ]
   },
