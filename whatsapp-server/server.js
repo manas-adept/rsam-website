@@ -1057,16 +1057,46 @@ function matchFolderAlias(str1, str2) {
   return false;
 }
 
+function getCloudinaryFolderCandidates(rawFolderId, configuredBasePath) {
+  const clean = String(rawFolderId || '').trim().replace(/^\/+|\/+$/g, '');
+  if (!clean) return [];
+  const base = String(configuredBasePath || 'rsam_website/events').trim().replace(/^\/+|\/+$/g, '');
+  const list = [];
+  const pushUnique = (v) => { if (v && !list.includes(v)) list.push(v); };
+
+  if (clean.includes('/')) {
+    pushUnique(clean);
+    const leaf = clean.split('/').pop();
+    if (leaf) {
+      pushUnique(`${base}/${leaf}`);
+      pushUnique(`rsam_website/events/${leaf}`);
+      pushUnique(`rsam_website/gallery/${leaf}`);
+      pushUnique(leaf);
+    }
+  } else {
+    pushUnique(`${base}/${clean}`);
+    pushUnique(`rsam_website/events/${clean}`);
+    pushUnique(`rsam_website/gallery/${clean}`);
+    pushUnique(clean);
+  }
+  return list;
+}
+
 /**
  * Helper: Dual-strategy Cloudinary photo fetcher
- * Strategy 1: Search API by asset folder expression (catches photos assigned to asset folders without path prefix in public_id)
+ * Strategy 1: Search API matching BOTH classic folder and dynamic asset_folder
  * Strategy 2: Admin API prefix matching (catches photos with path-prefixed public_ids)
  */
 async function getCloudinarySubfolderPhotos(subfolder) {
+  const cleanSub = String(subfolder || '').trim().replace(/^\/+|\/+$/g, '');
+  if (!cleanSub) return [];
   const photoMap = new Map();
 
   try {
-    const searchRes = await cloudinary.search.expression(`folder:"${subfolder}"`).max_results(500).execute();
+    const searchRes = await cloudinary.search
+      .expression(`folder:"${cleanSub}" OR asset_folder:"${cleanSub}"`)
+      .max_results(500)
+      .execute();
     if (searchRes && searchRes.resources && searchRes.resources.length > 0) {
       for (const r of searchRes.resources) {
         const fileName = r.public_id.split('/').pop();
@@ -1085,9 +1115,10 @@ async function getCloudinarySubfolderPhotos(subfolder) {
   }
 
   try {
+    const prefixVal = cleanSub.endsWith('/') ? cleanSub : `${cleanSub}/`;
     let nextCursor = null;
     do {
-      const options = { type: 'upload', prefix: subfolder, max_results: 500 };
+      const options = { type: 'upload', prefix: prefixVal, max_results: 500 };
       if (nextCursor) options.next_cursor = nextCursor;
       const result = await cloudinary.api.resources(options);
       if (result.resources && result.resources.length > 0) {
@@ -1114,19 +1145,32 @@ async function getCloudinarySubfolderPhotos(subfolder) {
   return Array.from(photoMap.values());
 }
 
+async function resolveCloudinaryPhotosForFolder(rawFolderId, configuredBasePath) {
+  const candidates = getCloudinaryFolderCandidates(rawFolderId, configuredBasePath);
+  for (const candidate of candidates) {
+    const photos = await getCloudinarySubfolderPhotos(candidate);
+    if (photos.length > 0) {
+      return { subfolder: candidate, photos, candidates };
+    }
+  }
+  return { subfolder: candidates[0] || String(rawFolderId || ''), photos: [], candidates };
+}
+
 /**
  * Dynamic Cloudinary Gallery Endpoint
  * Queries Cloudinary live for all resources inside a subfolder using dual-strategy fetcher
  */
 app.get('/api/cloudinary-gallery', async (req, res) => {
   try {
-    const rawFolderId = req.query.subfolder || 'rsam_website/gallery';
-    let subfolder = rawFolderId;
-    if (!subfolder.includes('/') && subfolder !== 'rsam_website/gallery') {
-      subfolder = `rsam_website/gallery/${subfolder}`;
-    }
+    const rawFolderId = req.query.subfolder || 'rsam_website/events';
+    const siteCfg = readNewestSiteConfigFromDisk();
+    const galleryCfg = readNewestGalleryConfigFromDisk();
+    const basePath = req.query.basePath
+      || (siteCfg && siteCfg.gallery && siteCfg.gallery.cloudinaryBasePath)
+      || (galleryCfg && galleryCfg.cloudinaryBasePath)
+      || 'rsam_website/events';
 
-    const photos = await getCloudinarySubfolderPhotos(subfolder);
+    const { subfolder, photos, candidates } = await resolveCloudinaryPhotosForFolder(rawFolderId, basePath);
 
     if (photos.length === 0) {
       return res.json({
@@ -1134,6 +1178,7 @@ app.get('/api/cloudinary-gallery', async (req, res) => {
         notFound: true,
         folderId: rawFolderId,
         subfolder,
+        checkedPaths: candidates,
         error: `folderID '${rawFolderId}' not found in gallery`,
         count: 0,
         photos: []
@@ -1194,28 +1239,62 @@ app.post('/api/upload-cloudinary', async (req, res) => {
 
 /**
  * Dynamic Subfolder Discovery Endpoint
- * Discovers subfolders under rsam_website/gallery directly from Cloudinary live!
- * Uses dual-strategy photo fetcher for 100% reliable asset retrieval across all folder types.
+ * Discovers subfolders under configured cloudinaryBasePath (default: rsam_website/events)
+ * AND resolves all admin-configured folders from site-config.json / gallery-config.json.
  */
 app.get('/api/cloudinary-gallery-folders', async (req, res) => {
   try {
-    const baseFolder = req.query.baseFolder || 'rsam_website/gallery';
-    const sub = await cloudinary.api.sub_folders(baseFolder);
-    
-    const configData = readNewestGalleryConfigFromDisk();
-    const configFolders = (configData && Array.isArray(configData.folders)) ? configData.folders : [];
+    const siteCfg = readNewestSiteConfigFromDisk();
+    const galleryCfg = readNewestGalleryConfigFromDisk();
+    const configuredBasePath = req.query.baseFolder
+      || (siteCfg && siteCfg.gallery && siteCfg.gallery.cloudinaryBasePath)
+      || (galleryCfg && galleryCfg.cloudinaryBasePath)
+      || 'rsam_website/events';
+
+    const configFolders = (siteCfg && siteCfg.gallery && Array.isArray(siteCfg.gallery.folders) && siteCfg.gallery.folders.length > 0)
+      ? siteCfg.gallery.folders
+      : ((galleryCfg && Array.isArray(galleryCfg.folders)) ? galleryCfg.folders : []);
+
+    // Try discovering subfolders from configuredBasePath and fallback roots
+    const rootsToCheck = [configuredBasePath];
+    if (!rootsToCheck.includes('rsam_website/events')) rootsToCheck.push('rsam_website/events');
+    if (!rootsToCheck.includes('rsam_website/gallery')) rootsToCheck.push('rsam_website/gallery');
+
+    const discoveredSubfolders = new Map();
+    for (const root of rootsToCheck) {
+      try {
+        const sub = await cloudinary.api.sub_folders(root);
+        if (sub && Array.isArray(sub.folders)) {
+          for (const f of sub.folders) {
+            if (!discoveredSubfolders.has(f.path)) {
+              discoveredSubfolders.set(f.path, f);
+            }
+          }
+        }
+      } catch (eRoot) {
+        // Root folder may not exist — skip quietly
+      }
+    }
 
     const folderList = [];
     const matchedConfigSet = new Set();
 
-    for (const folder of sub.folders) {
+    for (const folder of discoveredSubfolders.values()) {
       const photos = await getCloudinarySubfolderPhotos(folder.path);
 
-      const matchedConfig = configFolders.find(c =>
-        c.folderId === folder.name ||
-        c.cloudinarySubfolder === folder.path ||
-        c.cloudinarySubfolder === `rsam_website/gallery/${folder.name}`
-      );
+      const matchedConfig = configFolders.find(c => {
+        const cId = String(c.folderId || '').toLowerCase();
+        const cSub = String(c.cloudinarySubfolder || '').toLowerCase();
+        const fName = String(folder.name || '').toLowerCase();
+        const fPath = String(folder.path || '').toLowerCase();
+        return (
+          cId === fName ||
+          cSub === fPath ||
+          cSub === fName ||
+          cSub === `rsam_website/events/${fName}` ||
+          cSub === `rsam_website/gallery/${fName}`
+        );
+      });
 
       if (matchedConfig) matchedConfigSet.add(matchedConfig.folderId);
 
@@ -1234,31 +1313,32 @@ app.get('/api/cloudinary-gallery-folders', async (req, res) => {
       });
     }
 
-    // Include admin configured folders that were NOT found on Cloudinary with explicit error metadata
+    // Actively resolve any admin-configured folder that sub_folders didn't catch (e.g. dynamic folders or root-level folders)
     for (const c of configFolders) {
-      if (c.enabled !== false && !matchedConfigSet.has(c.folderId)) {
-        folderList.push({
-          folderId: c.folderId,
-          cloudinarySubfolder: c.cloudinarySubfolder || `rsam_website/gallery/${c.folderId}`,
-          title: c.title || c.folderId,
-          date: c.date || 'Event Gallery',
-          location: c.location || '',
-          category: c.category || 'Event',
-          description: c.description || '',
-          displayOrder: c.displayOrder || 99,
-          notFound: true,
-          error: `folderID '${c.folderId}' not found in gallery`,
-          count: 0,
-          photos: []
-        });
-      }
+      if (c.enabled === false || matchedConfigSet.has(c.folderId)) continue;
+      const target = c.cloudinarySubfolder || c.folderId;
+      const resolved = await resolveCloudinaryPhotosForFolder(target, configuredBasePath);
+      folderList.push({
+        folderId: c.folderId,
+        cloudinarySubfolder: resolved.subfolder || target,
+        title: c.title || c.folderId,
+        date: c.date || 'Event Gallery',
+        location: c.location || '',
+        category: c.category || 'Event',
+        description: c.description || '',
+        displayOrder: c.displayOrder || 99,
+        notFound: resolved.photos.length === 0,
+        error: resolved.photos.length === 0 ? `folderID '${c.folderId}' not found in gallery` : undefined,
+        count: resolved.photos.length,
+        photos: resolved.photos
+      });
     }
 
     folderList.sort((a, b) => a.displayOrder - b.displayOrder);
 
     return res.json({
       success: true,
-      baseFolder,
+      baseFolder: configuredBasePath,
       count: folderList.length,
       folders: folderList
     });

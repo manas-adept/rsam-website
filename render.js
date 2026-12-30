@@ -217,22 +217,25 @@ function getActiveEventConfig() {
   };
 }
 
-function getActiveNewsItems() {
+function getAllNewsItems() {
   const live = getLiveSiteConfig();
   if (live) {
-    if (Array.isArray(live.news)) return live.news.filter(n => !n.archived);
-    if (Array.isArray(live.newsItems)) return live.newsItems.filter(n => !n.archived);
+    if (Array.isArray(live.news)) return live.news;
+    if (Array.isArray(live.newsItems)) return live.newsItems;
   }
   const saved = localStorage.getItem("RSAM_ADMIN_NEWS");
   if (saved) {
     try {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed.filter(n => !n.archived);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     } catch (e) {}
   }
   const newsObj = (typeof NEWS !== 'undefined' && NEWS) ? NEWS : (window.NEWS || {});
-  const items = newsObj.items || [];
-  return items.filter(n => !n.archived);
+  return Array.isArray(newsObj.items) ? newsObj.items : [];
+}
+
+function getActiveNewsItems() {
+  return getAllNewsItems().filter(n => !n.archived);
 }
 
 function getActiveHighlights() {
@@ -745,16 +748,17 @@ function renderNews() {
     </div>`;
   }
 
-  const activeNewsItems = getActiveNewsItems();
-  const sorted    = [...activeNewsItems].sort((a, b) => new Date(b.date) - new Date(a.date));
-  const recent    = sorted.slice(0, NEWS_LIMIT);
-  const archived  = sorted.slice(NEWS_LIMIT);
+  const allNewsItems     = getAllNewsItems();
+  const unarchived       = allNewsItems.filter(n => !n.archived);
+  const explicitArchived = allNewsItems.filter(n => n.archived);
+  const recent           = unarchived.slice(0, NEWS_LIMIT);
+  const archived         = [...unarchived.slice(NEWS_LIMIT), ...explicitArchived];
 
   const newsItems        = recent.map(newsItemHTML).join("");
   const archivedNewsHTML = archived.length ? `
     <div class="archive-toggle-wrap">
-      <button class="archive-toggle" data-target="newsArchive">
-        Show Archive <span class="archive-count">${archived.length}</span>
+      <button type="button" class="archive-toggle" data-target="newsArchive" aria-expanded="false">
+        <span class="archive-label">Show Archive</span> <span class="archive-count">${archived.length}</span>
         <svg class="archive-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
     </div>
@@ -856,8 +860,8 @@ function renderHighlights() {
 
   const archivedHlHTML = archived.length ? `
     <div class="archive-toggle-wrap" style="margin-top:2rem;">
-      <button class="archive-toggle" data-target="hlArchive">
-        Show Archive <span class="archive-count">${archived.length}</span>
+      <button type="button" class="archive-toggle" data-target="hlArchive" aria-expanded="false">
+        <span class="archive-label">Show Archive</span> <span class="archive-count">${archived.length}</span>
         <svg class="archive-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
       </button>
     </div>
@@ -1413,22 +1417,43 @@ function renderGallery() {
       albumPhotos = [...matchingAlbum.photos];
     }
 
-    // 2. Live Cloudinary API cache exact key priority
+    // 2. Live Cloudinary API cache exact / case-insensitive key priority
     if (albumPhotos.length === 0) {
-      if (folderId && liveCache[folderId] && liveCache[folderId].length > 0) {
-        albumPhotos = [...liveCache[folderId]];
-      } else if (subfolder && liveCache[subfolder] && liveCache[subfolder].length > 0) {
-        albumPhotos = [...liveCache[subfolder]];
+      const cacheKeys = [
+        folderId,
+        subfolder,
+        `rsam_website/events/${folderId}`,
+        `rsam_website/gallery/${folderId}`
+      ].filter(Boolean);
+      for (const k of cacheKeys) {
+        if (liveCache[k] && liveCache[k].length > 0) {
+          albumPhotos = [...liveCache[k]];
+          break;
+        }
+        const kLower = k.toLowerCase();
+        const foundKey = Object.keys(liveCache).find(lk => lk.toLowerCase() === kLower && Array.isArray(liveCache[lk]) && liveCache[lk].length > 0);
+        if (foundKey) {
+          albumPhotos = [...liveCache[foundKey]];
+          break;
+        }
       }
     }
 
-    // 3. Discovered live Cloudinary folders exact match
+    // 3. Discovered live Cloudinary folders exact / case-insensitive match
     if (albumPhotos.length === 0 && discoveredFolders && Array.isArray(discoveredFolders)) {
-      const disc = discoveredFolders.find(df =>
-        df.folderId === folderId ||
-        df.cloudinarySubfolder === subfolder ||
-        df.cloudinarySubfolder === `rsam_website/events/${folderId}`
-      );
+      const idLower = folderId.toLowerCase();
+      const subLower = subfolder.toLowerCase();
+      const disc = discoveredFolders.find(df => {
+        const dfId = String(df.folderId || '').toLowerCase();
+        const dfSub = String(df.cloudinarySubfolder || '').toLowerCase();
+        return (
+          (idLower && dfId === idLower) ||
+          (subLower && dfSub === subLower) ||
+          (idLower && dfSub === `rsam_website/events/${idLower}`) ||
+          (idLower && dfSub === `rsam_website/gallery/${idLower}`) ||
+          (idLower && dfSub === idLower)
+        );
+      });
       if (disc && disc.photos && disc.photos.length > 0) {
         albumPhotos = [...disc.photos];
       }
@@ -1971,21 +1996,39 @@ async function loadLiveCloudinaryGalleries() {
   window.LIVE_GALLERY_CACHE = window.LIVE_GALLERY_CACHE || {};
   window.LIVE_CLOUDINARY_DISCOVERED_FOLDERS = null;
 
-  const baseUrl = (window.ENV_CONFIG && window.ENV_CONFIG.backendUrl) || 'http://localhost:3001';
+  const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  const baseUrl = (window.ENV_CONFIG && window.ENV_CONFIG.backendUrl)
+    || (isLocalHost ? 'http://localhost:3001' : 'https://rsam-whatsapp-bot.onrender.com');
+
+  const galleryConfig = (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery) || window.GALLERY_CONFIG || { folders: [] };
+  const basePath = galleryConfig.cloudinaryBasePath || 'rsam_website/events';
+  const configFolders = Array.isArray(galleryConfig.folders) ? galleryConfig.folders : [];
+
+  const cacheFolderPhotos = (folderId, subfolder, photos) => {
+    if (!Array.isArray(photos) || photos.length === 0) return;
+    if (folderId) window.LIVE_GALLERY_CACHE[folderId] = photos;
+    if (subfolder) window.LIVE_GALLERY_CACHE[subfolder] = photos;
+    if (folderId) {
+      window.LIVE_GALLERY_CACHE[`${basePath}/${folderId}`] = photos;
+      window.LIVE_GALLERY_CACHE[`rsam_website/events/${folderId}`] = photos;
+      window.LIVE_GALLERY_CACHE[`rsam_website/gallery/${folderId}`] = photos;
+    }
+  };
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    const res = await fetch(`${baseUrl}/api/cloudinary-gallery-folders`, { signal: controller.signal });
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(`${baseUrl}/api/cloudinary-gallery-folders?baseFolder=${encodeURIComponent(basePath)}`, { signal: controller.signal });
     clearTimeout(timer);
     if (res.ok) {
       const data = await res.json();
       if (data && data.success && Array.isArray(data.folders) && data.folders.length > 0) {
-        const galleryConfig = window.GALLERY_CONFIG || { folders: [] };
-        const configFolders = galleryConfig.folders || [];
-
         for (const f of data.folders) {
-          const matchedConfig = configFolders.find(c => c.cloudinarySubfolder === f.cloudinarySubfolder || c.folderId === f.folderId || c.folderId === f.name) || {};
+          const matchedConfig = configFolders.find(c =>
+            c.cloudinarySubfolder === f.cloudinarySubfolder ||
+            c.folderId === f.folderId ||
+            c.folderId === f.name
+          ) || {};
           if (matchedConfig.title) f.title = matchedConfig.title;
           if (matchedConfig.category) f.category = matchedConfig.category;
           if (matchedConfig.date) f.date = matchedConfig.date;
@@ -1993,41 +2036,49 @@ async function loadLiveCloudinaryGalleries() {
           if (matchedConfig.description) f.description = matchedConfig.description;
           if (matchedConfig.displayOrder) f.displayOrder = matchedConfig.displayOrder;
 
-          if (f.photos) {
-            if (f.cloudinarySubfolder) window.LIVE_GALLERY_CACHE[f.cloudinarySubfolder] = f.photos;
-            if (f.folderId) window.LIVE_GALLERY_CACHE[f.folderId] = f.photos;
-            if (matchedConfig.folderId) window.LIVE_GALLERY_CACHE[matchedConfig.folderId] = f.photos;
-            if (matchedConfig.cloudinarySubfolder) window.LIVE_GALLERY_CACHE[matchedConfig.cloudinarySubfolder] = f.photos;
+          if (Array.isArray(f.photos) && f.photos.length > 0) {
+            cacheFolderPhotos(f.folderId || matchedConfig.folderId, f.cloudinarySubfolder || matchedConfig.cloudinarySubfolder, f.photos);
+            if (matchedConfig.folderId && matchedConfig.folderId !== f.folderId) {
+              cacheFolderPhotos(matchedConfig.folderId, matchedConfig.cloudinarySubfolder, f.photos);
+            }
           }
         }
         data.folders.sort((a, b) => (a.displayOrder || 99) - (b.displayOrder || 99));
         window.LIVE_CLOUDINARY_DISCOVERED_FOLDERS = data.folders;
-        return;
       }
     }
   } catch (e) {
-    // API server offline or sleeping fallback
+    // API server offline or sleeping — fall through to per-folder lookup
   }
 
-  // Fallback if dynamic folder discovery API fails
-  const galleryConfig = window.GALLERY_CONFIG || { folders: [] };
-  if (galleryConfig.folders && galleryConfig.folders.length > 0) {
-    const fetchPromises = galleryConfig.folders
-      .filter(f => f.enabled !== false && f.cloudinarySubfolder)
-      .map(async (folder) => {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 3000);
-          const res = await fetch(`${baseUrl}/api/cloudinary-gallery?subfolder=${encodeURIComponent(folder.cloudinarySubfolder)}`, { signal: controller.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            if (data && data.success && Array.isArray(data.photos)) {
-              window.LIVE_GALLERY_CACHE[folder.cloudinarySubfolder] = data.photos;
-            }
+  // Per-folder fallback for any configured enabled folder that still has no cached photos
+  const enabledFolders = configFolders.filter(f => f.enabled !== false && (f.folderId || f.cloudinarySubfolder));
+  const missingFolders = enabledFolders.filter(f => {
+    const id = f.folderId || '';
+    const sub = f.cloudinarySubfolder || '';
+    const hasCache = (id && window.LIVE_GALLERY_CACHE[id] && window.LIVE_GALLERY_CACHE[id].length > 0)
+      || (sub && window.LIVE_GALLERY_CACHE[sub] && window.LIVE_GALLERY_CACHE[sub].length > 0);
+    return !hasCache;
+  });
+
+  if (missingFolders.length > 0) {
+    const fetchPromises = missingFolders.map(async (folder) => {
+      const target = folder.cloudinarySubfolder || folder.folderId;
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 12000);
+        const url = `${baseUrl}/api/cloudinary-gallery?subfolder=${encodeURIComponent(target)}&basePath=${encodeURIComponent(basePath)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.photos) && data.photos.length > 0) {
+            cacheFolderPhotos(folder.folderId, folder.cloudinarySubfolder, data.photos);
+            if (data.subfolder) window.LIVE_GALLERY_CACHE[data.subfolder] = data.photos;
           }
-        } catch (e) {}
-      });
+        }
+      } catch (e) {}
+    });
     await Promise.all(fetchPromises);
   }
 }

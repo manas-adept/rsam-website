@@ -984,11 +984,14 @@ document.addEventListener("DOMContentLoaded", () => {
             <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
               <span class="admin-item-title" style="margin:0;">${item.title}</span>
               ${statusBadge}
+              <span style="font-size:0.75rem; color:#9ca3af; background:rgba(255,255,255,0.05); padding:2px 8px; border-radius:4px;">Order: #${idx + 1}</span>
             </div>
             <div class="admin-item-sub">📅 ${item.date} ${item.location ? '· 📍 ' + item.location : ''} · Tag: <span style="color:#f59e0b;">${item.tag}</span></div>
             <div style="font-size:0.85rem; color:#d1d5db; margin-top:0.3rem;">${(item.body || '').replace(/<[^>]*>?/gm, '').slice(0, 120)}...</div>
           </div>
-          <div class="admin-item-actions">
+          <div class="admin-item-actions" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn-item-up" onclick="moveNewsItem(${idx}, -1)" title="Move Up on Website" ${idx === 0 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} aria-label="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
+            <button type="button" class="btn-item-down" onclick="moveNewsItem(${idx}, 1)" title="Move Down on Website" ${idx === items.length - 1 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} aria-label="Move Down"><i class="fa-solid fa-arrow-down"></i></button>
             <button type="button" class="btn-item-archive" onclick="toggleArchiveNews(${idx})" title="${isArchived ? 'Unarchive Circular' : 'Archive Circular'}"><i class="fa-solid ${isArchived ? 'fa-rotate-left' : 'fa-box-archive'}"></i></button>
             <button type="button" class="btn-item-edit" onclick="editNewsItem(${idx})" title="Edit Circular"><i class="fa-solid fa-pen-to-square"></i></button>
             <button type="button" class="btn-item-delete" onclick="deleteNewsItem(${idx})" title="Delete Circular"><i class="fa-solid fa-trash-can"></i></button>
@@ -999,6 +1002,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     container.innerHTML = summaryHTML + cardsHTML;
   }
+
+  window.moveNewsItem = async function(idx, direction) {
+    const items = getAdminNews();
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= items.length) return;
+
+    const temp = items[idx];
+    items[idx] = items[targetIdx];
+    items[targetIdx] = temp;
+
+    items.forEach((n, i) => { n.displayOrder = i + 1; });
+
+    await persistSiteConfig({ news: items, newsItems: items }, "Circulars");
+    renderAdminNews();
+    notify(`✓ Moved circular ${direction < 0 ? 'up' : 'down'} (New position: #${targetIdx + 1}). Click 'Publish & Save All Changes' to apply live.`);
+  };
 
   window.toggleArchiveNews = async function(idx) {
     const items = getAdminNews();
@@ -3690,6 +3709,7 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
           items.unshift(newItem);
         }
+        items.forEach((n, i) => { n.displayOrder = i + 1; });
         persistSiteConfig({ news: items, newsItems: items }, "Circulars");
         renderAdminNews();
         updateAdminTabBadges();

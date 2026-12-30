@@ -190,12 +190,15 @@ function initInteractions() {
 
   /* ── Highlight image carousels ───────────────── */
   function initHlCarousel(el) {
+    if (!el || el.dataset.hlInit === 'true') return;
+    el.dataset.hlInit = 'true';
     const track  = el.querySelector('.hl-track');
     const slides = el.querySelectorAll('.hl-slide');
     const dots   = el.querySelectorAll('.hl-dot');
     const prev   = el.querySelector('.hl-arrow--prev');
     const next   = el.querySelector('.hl-arrow--next');
     const counter = el.querySelector('.hl-counter');
+    if (!track || !slides.length) return;
     let cur = 0;
 
     function goTo(idx) {
@@ -219,20 +222,24 @@ function initInteractions() {
 
   document.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
 
-  /* ── Archive toggles ─────────────────────────── */
-  document.querySelectorAll('.archive-toggle').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const panel = document.getElementById(btn.dataset.target);
-      if (!panel) return;
-      const open = panel.classList.toggle('open');
-      btn.classList.toggle('open', open);
-      btn.querySelector('.archive-chevron').style.transform = open ? 'rotate(180deg)' : '';
-      /* fade-in newly revealed cards + init any highlight carousels inside */
-      if (open) {
-        panel.querySelectorAll('.fade-in').forEach(el => el.classList.add('visible'));
-        panel.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
-      }
-    });
+  /* ── Archive toggles (event delegation so it keeps working after async re-renders) ── */
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('.archive-toggle');
+    if (!btn) return;
+    const panel = document.getElementById(btn.dataset.target);
+    if (!panel) return;
+    const open = panel.classList.toggle('open');
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    const labelEl = btn.querySelector('.archive-label');
+    if (labelEl) labelEl.textContent = open ? 'Hide Archive' : 'Show Archive';
+    const chevron = btn.querySelector('.archive-chevron');
+    if (chevron) chevron.style.transform = open ? 'rotate(180deg)' : '';
+    /* fade-in newly revealed cards + init any highlight carousels inside */
+    if (open) {
+      panel.querySelectorAll('.fade-in').forEach(el => el.classList.add('visible'));
+      panel.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
+    }
   });
 
   /* ── Animated counters ────────────────────────── */
