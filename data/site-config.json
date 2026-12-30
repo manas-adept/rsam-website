@@ -21,13 +21,13 @@
       "location": "S.S. Children Academy",
       "feeType": "online",
       "payToOrganizer": false,
-      "baseFee": 500,
+      "baseFee": 400,
       "gatewayPercent": 2,
       "gstPercent": 18,
       "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1797256747/2winter_y66j9h.jpg",
       "description": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
       "body": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
-      "showOnTicker": true,
+      "showOnTicker": false,
       "showDeadlineOnTicker": false,
       "isRegistrationActive": false,
       "archived": false
@@ -51,7 +51,7 @@
       "description": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "body": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "showOnTicker": false,
-      "isRegistrationActive": true,
+      "isRegistrationActive": false,
       "archived": false
     },
     {
@@ -434,7 +434,7 @@
         "location": "Central Academy, Lucknow",
         "category": "State Championship",
         "enabled": true,
-        "displayOrder": 4,
+        "displayOrder": 1,
         "description": "High-octane moments and victory celebrations from the UPRSA State Championship in Lucknow."
       },
       {
@@ -446,9 +446,20 @@
         "location": "DMR Hospital, Moradabad",
         "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
         "enabled": true,
-        "displayOrder": 3
+        "displayOrder": 4
+      },
+      {
+        "folderId": "felicitaion_ceremony_dmr_2026",
+        "cloudinarySubfolder": "rsam_website/events/felicitaion_ceremony_dmr_2026",
+        "title": "Moradabad Skaters Felicitation at DMR Hospital",
+        "date": "August 2026",
+        "location": "DMR Hospital, Moradabad",
+        "category": "Felicitation",
+        "enabled": true,
+        "displayOrder": 2,
+        "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists."
       }
     ]
   },
-  "lastUpdated": "2026-12-30T09:18:05.244Z"
+  "lastUpdated": "2026-12-30T09:29:37.363Z"
 }
