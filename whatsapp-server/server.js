@@ -1158,7 +1158,7 @@ app.get('/api/cloudinary-gallery', async (req, res) => {
  */
 app.post('/api/upload-cloudinary', async (req, res) => {
   try {
-    const { image, folder, fileName } = req.body;
+    const { image, folder, fileName } = req.body || {};
     if (!image) {
       return res.status(400).json({ success: false, error: 'Missing required image base64 data.' });
     }
@@ -1166,10 +1166,13 @@ app.post('/api/upload-cloudinary', async (req, res) => {
     const targetFolder = folder || 'rsam_website/events';
     const uploadOptions = {
       folder: targetFolder,
-      resource_type: 'auto'
+      resource_type: 'auto',
+      unique_filename: true
     };
     if (fileName) {
-      uploadOptions.public_id = fileName.replace(/[^a-zA-Z0-9_.-]/g, '_');
+      const baseName = String(fileName).replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+      const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      uploadOptions.public_id = baseName ? `${baseName}_${uniqueSuffix}` : `upload_${uniqueSuffix}`;
     }
 
     const result = await cloudinary.uploader.upload(image, uploadOptions);

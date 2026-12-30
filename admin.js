@@ -456,20 +456,36 @@ document.addEventListener("DOMContentLoaded", () => {
     Object.keys(explicitRemovals).forEach(sec => explicitRemovals[sec].clear());
   }
 
+  function escapeAttr(val) {
+    return String(val === null || val === undefined ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  function safeSetLocalStorage(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (err) {
+      console.warn(`localStorage quota warning for ${key}:`, err);
+    }
+  }
+
   function syncLocalStorageFromSiteConfig(cfg) {
     if (!cfg || typeof cfg !== "object") return;
-    if (Array.isArray(cfg.events)) localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(cfg.events));
+    if (Array.isArray(cfg.events)) safeSetLocalStorage("RSAM_ADMIN_EVENTS", JSON.stringify(cfg.events));
     const newsArr = Array.isArray(cfg.news) ? cfg.news : (Array.isArray(cfg.newsItems) ? cfg.newsItems : null);
-    if (newsArr) localStorage.setItem("RSAM_ADMIN_NEWS", JSON.stringify(newsArr));
-    if (Array.isArray(cfg.highlights)) localStorage.setItem("RSAM_ADMIN_HIGHLIGHTS", JSON.stringify(cfg.highlights));
-    if (Array.isArray(cfg.officials)) localStorage.setItem("RSAM_ADMIN_OFFICIALS", JSON.stringify(cfg.officials));
+    if (newsArr) safeSetLocalStorage("RSAM_ADMIN_NEWS", JSON.stringify(newsArr));
+    if (Array.isArray(cfg.highlights)) safeSetLocalStorage("RSAM_ADMIN_HIGHLIGHTS", JSON.stringify(cfg.highlights));
+    if (Array.isArray(cfg.officials)) safeSetLocalStorage("RSAM_ADMIN_OFFICIALS", JSON.stringify(cfg.officials));
     if (cfg.gallery && Array.isArray(cfg.gallery.folders)) {
-      localStorage.setItem("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(cfg.gallery.folders));
+      safeSetLocalStorage("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(cfg.gallery.folders));
     }
-    if (cfg.fees) localStorage.setItem("RSAM_ADMIN_FEE_CONFIG", JSON.stringify(cfg.fees));
+    if (cfg.fees) safeSetLocalStorage("RSAM_ADMIN_FEE_CONFIG", JSON.stringify(cfg.fees));
     if (cfg.skinsuit || cfg.skinsuits) {
       const sObj = Array.isArray(cfg.skinsuits) ? cfg.skinsuits[0] : (cfg.skinsuits || cfg.skinsuit);
-      if (sObj) localStorage.setItem("RSAM_ADMIN_SKINSUIT", JSON.stringify(sObj));
+      if (sObj) safeSetLocalStorage("RSAM_ADMIN_SKINSUIT", JSON.stringify(sObj));
     }
   }
 
@@ -2837,6 +2853,15 @@ document.addEventListener("DOMContentLoaded", () => {
     itemModal.hidden = true;
     activeModalType = null;
     activeModalIdx = null;
+    hlUploadsInProgress = 0;
+    hlChooserSessionId++;
+    const saveBtn = document.getElementById("itemModalSave");
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.style.opacity = "1";
+      saveBtn.style.cursor = "pointer";
+      saveBtn.textContent = "Save Item";
+    }
   }
 
   if (itemModalClose) itemModalClose.addEventListener("click", closeModal);
@@ -3057,6 +3082,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Multi-Photo Chooser state helper for Highlights (Max 6 photos)
   let currentHlPhotos = [];
+  let hlUploadsInProgress = 0;
+  let hlChooserSessionId = 0;
+
+  function setHlSaveButtonState(isUploading) {
+    const saveBtn = document.getElementById("itemModalSave");
+    if (!saveBtn || activeModalType !== "highlight") return;
+    saveBtn.disabled = isUploading;
+    saveBtn.style.opacity = isUploading ? "0.6" : "1";
+    saveBtn.style.cursor = isUploading ? "not-allowed" : "pointer";
+    saveBtn.textContent = isUploading ? "Uploading photos..." : "Save Item";
+  }
 
   function renderHlPhotoThumbnails() {
     const container = document.getElementById("hlPhotoThumbnailsGrid");
@@ -3064,10 +3100,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const hiddenInput = document.getElementById("mHlImage");
     const btnBrowse = document.getElementById("btnBrowseHlPhotos");
 
-    if (countText) countText.textContent = `${currentHlPhotos.length} of 6 photos selected`;
+    if (countText) {
+      countText.textContent = hlUploadsInProgress > 0
+        ? `Uploading ${hlUploadsInProgress} photo(s)... (${currentHlPhotos.length}/6 uploaded)`
+        : `${currentHlPhotos.length} of 6 photos selected`;
+    }
     if (hiddenInput) hiddenInput.value = currentHlPhotos.join(", ");
     if (btnBrowse) {
-      if (currentHlPhotos.length >= 6) {
+      if (hlUploadsInProgress > 0) {
+        btnBrowse.disabled = true;
+        btnBrowse.style.opacity = "0.6";
+        btnBrowse.style.cursor = "wait";
+        btnBrowse.textContent = "Uploading to Cloudinary...";
+      } else if (currentHlPhotos.length >= 6) {
         btnBrowse.disabled = true;
         btnBrowse.style.opacity = "0.5";
         btnBrowse.style.cursor = "not-allowed";
@@ -3083,11 +3128,12 @@ document.addEventListener("DOMContentLoaded", () => {
     if (container) {
       container.innerHTML = currentHlPhotos.map((url, idx) => `
         <div style="position:relative; width:85px; height:85px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); background:#000;">
-          <img src="${url}" style="width:100%; height:100%; object-fit:cover;" />
+          <img src="${escapeAttr(url)}" style="width:100%; height:100%; object-fit:cover;" />
           <button type="button" onclick="removeHlPhoto(${idx})" style="position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; background:rgba(239,68,68,0.9); color:#fff; border:none; font-weight:bold; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; line-height:1;" title="Remove Photo">&times;</button>
         </div>
       `).join("");
     }
+    setHlSaveButtonState(hlUploadsInProgress > 0);
   }
 
   window.removeHlPhoto = function(idx) {
@@ -3095,9 +3141,94 @@ document.addEventListener("DOMContentLoaded", () => {
     renderHlPhotoThumbnails();
   };
 
+  function readAndCompressImageForUpload(file, maxDimension = 1600, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error(`Could not read file "${file.name}".`));
+      reader.onload = (ev) => {
+        const dataUrl = ev.target.result;
+        const type = String(file.type || "").toLowerCase();
+        // Skip canvas compression for animated GIFs, SVGs, or already small files (< 900 KB)
+        if (type === "image/gif" || type === "image/svg+xml" || file.size < 900 * 1024) {
+          return resolve(dataUrl);
+        }
+        const img = new Image();
+        img.onerror = () => resolve(dataUrl);
+        img.onload = () => {
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (!w || !h) return resolve(dataUrl);
+          if (w > maxDimension || h > maxDimension) {
+            if (w >= h) {
+              h = Math.round((h * maxDimension) / w);
+              w = maxDimension;
+            } else {
+              w = Math.round((w * maxDimension) / h);
+              h = maxDimension;
+            }
+          }
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL("image/jpeg", quality);
+            resolve(compressed.length < dataUrl.length ? compressed : dataUrl);
+          } catch (e) {
+            resolve(dataUrl);
+          }
+        };
+        img.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function uploadImageDataToCloudinary(base64Data, folder, fileName, retries = 1) {
+    const baseUrl = getAdminApiBaseUrl();
+    const uploadUrl = `${baseUrl}/api/upload-cloudinary`;
+
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        const res = await fetch(uploadUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: base64Data, folder, fileName })
+        });
+        const rawText = await res.text();
+        let data = null;
+        try { data = JSON.parse(rawText); } catch (e) {}
+
+        if (res.ok && data && data.success && data.url) {
+          return { ok: true, url: data.url };
+        }
+
+        const isTransient = res.status === 502 || res.status === 503 || res.status === 504 || !data;
+        if (isTransient && attempt < retries) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+        const errMsg = (data && data.error)
+          ? data.error
+          : `Upload server returned HTTP ${res.status}${!data ? " (server may be starting up on Render)" : ""}.`;
+        return { ok: false, error: errMsg };
+      } catch (err) {
+        if (attempt < retries) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+        return { ok: false, error: `Could not reach upload server: ${err.message}` };
+      }
+    }
+    return { ok: false, error: "Upload failed after retry." };
+  }
+
   function setupHlPhotoChooser(existingPhotos = []) {
+    const mySessionId = ++hlChooserSessionId;
     currentHlPhotos = Array.isArray(existingPhotos) ? [...existingPhotos] : (existingPhotos ? [existingPhotos] : []);
     if (currentHlPhotos.length > 6) currentHlPhotos = currentHlPhotos.slice(0, 6);
+    hlUploadsInProgress = 0;
 
     renderHlPhotoThumbnails();
 
@@ -3106,6 +3237,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (btnBrowse && fileInput) {
       btnBrowse.onclick = () => {
+        if (hlUploadsInProgress > 0) return;
         if (currentHlPhotos.length >= 6) {
           alert("Maximum limit of 6 photos reached.");
           return;
@@ -3114,46 +3246,54 @@ document.addEventListener("DOMContentLoaded", () => {
       };
 
       fileInput.onchange = async (e) => {
-        const files = Array.from(e.target.files);
+        const files = Array.from(e.target.files || []);
         if (!files.length) return;
         const availableSlots = 6 - currentHlPhotos.length;
         if (availableSlots <= 0) {
           alert("Maximum 6 photos limit reached.");
+          fileInput.value = "";
           return;
         }
         const filesToProcess = files.slice(0, availableSlots);
-        notify(`Processing ${filesToProcess.length} photo(s)...`, "info");
+        hlUploadsInProgress = filesToProcess.length;
+        renderHlPhotoThumbnails();
+        notify(`⏳ Uploading ${filesToProcess.length} photo(s) to Cloudinary...`, "info");
+
+        let uploadedCount = 0;
+        const failed = [];
 
         for (const file of filesToProcess) {
-          await new Promise(resolve => {
-            const reader = new FileReader();
-            reader.onload = async (ev) => {
-              const base64Data = ev.target.result;
-              const baseUrl = getAdminApiBaseUrl();
-              try {
-                const res = await fetch(`${baseUrl}/api/upload-cloudinary`, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ image: base64Data, folder: "rsam_website/highlights", fileName: file.name })
-                });
-                const rawText = await res.text();
-                let data = null;
-                try { data = JSON.parse(rawText); } catch (e) {}
-                if (data && data.success && data.url) {
-                  currentHlPhotos.push(data.url);
-                } else {
-                  currentHlPhotos.push(base64Data);
-                }
-              } catch (err) {
-                currentHlPhotos.push(base64Data);
-              }
-              resolve();
-            };
-            reader.readAsDataURL(file);
-          });
+          if (mySessionId !== hlChooserSessionId) break;
+          try {
+            const base64Data = await readAndCompressImageForUpload(file);
+            const result = await uploadImageDataToCloudinary(base64Data, "rsam_website/highlights", file.name, 1);
+            if (mySessionId !== hlChooserSessionId) break;
+            if (result.ok) {
+              currentHlPhotos.push(result.url);
+              uploadedCount++;
+            } else {
+              failed.push(`${file.name}: ${result.error}`);
+            }
+          } catch (err) {
+            if (mySessionId !== hlChooserSessionId) break;
+            failed.push(`${file.name}: ${err.message}`);
+          } finally {
+            if (mySessionId === hlChooserSessionId) {
+              hlUploadsInProgress = Math.max(0, hlUploadsInProgress - 1);
+              renderHlPhotoThumbnails();
+            }
+          }
         }
-        renderHlPhotoThumbnails();
-        notify(`✓ Added ${filesToProcess.length} photo(s). (${currentHlPhotos.length}/6 selected)`);
+
+        if (mySessionId !== hlChooserSessionId) return;
+        if (failed.length) {
+          const msg = `Failed to upload ${failed.length} photo(s) to Cloudinary:\n\n• ${failed.join("\n• ")}`;
+          console.error("Highlight photo upload errors:", failed);
+          notify(`⚠️ Uploaded ${uploadedCount}/${filesToProcess.length} photo(s). ${failed.length} failed.`, "error");
+          alert(msg);
+        } else {
+          notify(`✓ Uploaded ${uploadedCount} photo(s) to Cloudinary! (${currentHlPhotos.length}/6 selected)`, "success");
+        }
         fileInput.value = "";
       };
     }
@@ -3209,12 +3349,12 @@ document.addEventListener("DOMContentLoaded", () => {
     activeModalIdx = idx;
     itemModalTitle.textContent = "Edit Highlight";
     itemModalFields.innerHTML = `
-      <div class="form-group"><label>Caption / Quote</label><input type="text" id="mHlCaption" value="${item.caption || ''}" required /></div>
+      <div class="form-group"><label>Caption / Quote</label><input type="text" id="mHlCaption" value="${escapeAttr(item.caption)}" required /></div>
       <div class="form-row">
-        <div class="form-group"><label>Event Name</label><input type="text" id="mHlEvent" value="${item.event || ''}" required /></div>
-        <div class="form-group"><label>Trophy Badge</label><input type="text" id="mHlTrophy" value="${item.trophy || '🏆'}" required /></div>
+        <div class="form-group"><label>Event Name</label><input type="text" id="mHlEvent" value="${escapeAttr(item.event)}" required /></div>
+        <div class="form-group"><label>Trophy Badge</label><input type="text" id="mHlTrophy" value="${escapeAttr(item.trophy || '🏆')}" required /></div>
       </div>
-      <div class="form-group"><label>Date</label><input type="text" id="mHlDate" value="${item.date || ''}" /></div>
+      <div class="form-group"><label>Date</label><input type="text" id="mHlDate" value="${escapeAttr(item.date)}" /></div>
 
       <div class="form-group form-group--full">
         <label>Highlight Photos (Maximum 6 Photos)</label>
@@ -3227,7 +3367,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <input type="hidden" id="mHlImage" value="" />
       </div>
 
-      <div class="form-group"><label>Description</label><textarea id="mHlBody" rows="3" required>${item.body || ''}</textarea></div>
+      <div class="form-group"><label>Description</label><textarea id="mHlBody" rows="3" required>${escapeAttr(item.body)}</textarea></div>
       <div class="form-group">
         <label style="display:flex; align-items:center; gap:0.5rem; color:#fff; cursor:pointer;">
           <input type="checkbox" id="mHlArchived" ${item.archived ? 'checked' : ''} />
@@ -3535,6 +3675,10 @@ document.addEventListener("DOMContentLoaded", () => {
         updateAdminTabBadges();
         notify("✓ Circular saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       } else if (activeModalType === "highlight") {
+        if (hlUploadsInProgress > 0) {
+          notify("⏳ Please wait for photo uploads to finish before saving.", "info");
+          return;
+        }
         const items = getAdminHighlights();
         const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
         const newItem = {
@@ -3543,7 +3687,7 @@ document.addEventListener("DOMContentLoaded", () => {
           event: document.getElementById("mHlEvent").value.trim(),
           trophy: document.getElementById("mHlTrophy").value.trim() || "🏆",
           date: document.getElementById("mHlDate").value.trim(),
-          images: currentHlPhotos,
+          images: [...currentHlPhotos],
           body: document.getElementById("mHlBody").value.trim(),
           archived: document.getElementById("mHlArchived").checked
         };
