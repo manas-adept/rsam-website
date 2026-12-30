@@ -1199,16 +1199,8 @@ app.get('/api/cloudinary-gallery-folders', async (req, res) => {
     const baseFolder = req.query.baseFolder || 'rsam_website/gallery';
     const sub = await cloudinary.api.sub_folders(baseFolder);
     
-    const configPath = fs.existsSync(path.join(__dirname, 'data/gallery-config.json'))
-      ? path.join(__dirname, 'data/gallery-config.json')
-      : path.join(__dirname, '../data/gallery-config.json');
-    let configFolders = [];
-    if (fs.existsSync(configPath)) {
-      try {
-        const configData = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-        configFolders = configData.folders || [];
-      } catch (e) {}
-    }
+    const configData = readNewestGalleryConfigFromDisk();
+    const configFolders = (configData && Array.isArray(configData.folders)) ? configData.folders : [];
 
     const folderList = [];
     const matchedConfigSet = new Set();
@@ -1274,27 +1266,162 @@ app.get('/api/cloudinary-gallery-folders', async (req, res) => {
 });
 
 /**
- * Endpoint: POST /api/save-gallery-config
- * Persists admin configured gallery folders & metadata to gallery-config.json for all users
+ * Non-Destructive Site Config Helpers
+ * Ensures previously published news, highlights, circulars, events, officials,
+ * and gallery folders are NEVER accidentally wiped by stale reads or partial saves.
  */
-app.post('/api/save-gallery-config', async (req, res) => {
-  try {
-    const { folders, defaultItemsPerPage, autoOptimizeAfterDays } = req.body;
-    if (!Array.isArray(folders)) {
-      return res.status(400).json({ success: false, error: 'folders array is required.' });
+function parseConfigTimestampMs(cfg) {
+  if (!cfg || !cfg.lastUpdated) return 0;
+  const ms = new Date(cfg.lastUpdated).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function getSiteConfigItemKey(section, item) {
+  if (!item || typeof item !== 'object') return '';
+  if (section === 'gallery') {
+    const fid = item.folderId || item.id || item.cloudinarySubfolder || item.title || '';
+    return fid ? `gal:${String(fid).trim().toLowerCase()}` : '';
+  }
+  if (item.id) return `id:${String(item.id).trim().toLowerCase()}`;
+  if (section === 'events') return `ev:${String(item.title || item.name || '').trim().toLowerCase()}`;
+  if (section === 'news' || section === 'newsItems') {
+    const t = String(item.title || '').trim().toLowerCase();
+    const d = String(item.date || '').trim().toLowerCase();
+    return t ? `news:${t}|${d}` : '';
+  }
+  if (section === 'highlights') {
+    const c = String(item.caption || '').trim().toLowerCase();
+    const e = String(item.event || '').trim().toLowerCase();
+    return (c || e) ? `hl:${c}|${e}` : '';
+  }
+  if (section === 'officials') {
+    const n = String(item.name || '').trim().toLowerCase();
+    const d = String(item.designation || '').trim().toLowerCase();
+    return (n || d) ? `off:${n}|${d}` : '';
+  }
+  return '';
+}
+
+function normalizeRemovalsMap(rawRemovals) {
+  const out = {};
+  if (!rawRemovals || typeof rawRemovals !== 'object') return out;
+  Object.keys(rawRemovals).forEach(k => {
+    const val = rawRemovals[k];
+    if (Array.isArray(val) && val.length > 0) {
+      out[k] = new Set(val.map(v => String(v || '').trim().toLowerCase()).filter(Boolean));
     }
+  });
+  return out;
+}
 
-    const configPath1 = path.join(__dirname, 'data/gallery-config.json');
-    const configPath2 = path.join(__dirname, '../data/gallery-config.json');
+function mergeArrayPreservingExisting(section, existingArr, incomingArr, removedSet) {
+  const result = [];
+  const seenKeys = new Set();
 
-    const configData = {
-      cloudinaryBasePath: 'rsam_website/gallery',
-      defaultItemsPerPage: defaultItemsPerPage || 20,
-      autoOptimizeAfterDays: autoOptimizeAfterDays || 7,
-      folders: folders.map((f, i) => {
-        const folderId = f.folderId || f.name || `folder_${i+1}`;
-        const subfolder = f.cloudinarySubfolder || (folderId.includes('/') ? folderId : `rsam_website/gallery/${folderId}`);
+  if (Array.isArray(incomingArr)) {
+    for (const item of incomingArr) {
+      if (!item || typeof item !== 'object') continue;
+      const key = getSiteConfigItemKey(section, item);
+      if (key && seenKeys.has(key)) continue;
+      if (key) seenKeys.add(key);
+      result.push(item);
+    }
+  }
+
+  if (Array.isArray(existingArr)) {
+    for (const item of existingArr) {
+      if (!item || typeof item !== 'object') continue;
+      const key = getSiteConfigItemKey(section, item);
+      if (!key || seenKeys.has(key)) continue;
+      if (removedSet && removedSet.has(key)) continue;
+      seenKeys.add(key);
+      result.push(item);
+    }
+  }
+
+  return result;
+}
+
+function mergeSiteConfigsSafely(baseConfig, incomingConfig, rawExplicitRemovals) {
+  const base = (baseConfig && typeof baseConfig === 'object') ? baseConfig : {};
+  const incoming = (incomingConfig && typeof incomingConfig === 'object') ? { ...incomingConfig } : {};
+  delete incoming._meta;
+
+  const removals = normalizeRemovalsMap(rawExplicitRemovals);
+
+  const merged = {
+    ...base,
+    ...incoming
+  };
+
+  if (base.fees || incoming.fees) {
+    merged.fees = { ...(base.fees || {}), ...(incoming.fees || {}) };
+  }
+
+  if (base.skinsuit || incoming.skinsuit) {
+    merged.skinsuit = { ...(base.skinsuit || {}), ...(incoming.skinsuit || {}) };
+  }
+
+  // Events
+  if (Array.isArray(incoming.events)) {
+    merged.events = mergeArrayPreservingExisting('events', base.events || [], incoming.events, removals.events);
+  } else if (Array.isArray(base.events)) {
+    merged.events = base.events;
+  }
+
+  // News & Circulars (always keep news and newsItems in exact sync)
+  const incomingNews = Array.isArray(incoming.news)
+    ? incoming.news
+    : (Array.isArray(incoming.newsItems) ? incoming.newsItems : null);
+  const baseNews = Array.isArray(base.news)
+    ? base.news
+    : (Array.isArray(base.newsItems) ? base.newsItems : []);
+  if (incomingNews !== null) {
+    const newsRemoved = new Set([
+      ...(removals.news ? Array.from(removals.news) : []),
+      ...(removals.newsItems ? Array.from(removals.newsItems) : [])
+    ]);
+    const mergedNews = mergeArrayPreservingExisting('news', baseNews, incomingNews, newsRemoved);
+    merged.news = mergedNews;
+    merged.newsItems = mergedNews;
+  } else {
+    merged.news = baseNews;
+    merged.newsItems = baseNews;
+  }
+
+  // Highlights
+  if (Array.isArray(incoming.highlights)) {
+    merged.highlights = mergeArrayPreservingExisting('highlights', base.highlights || [], incoming.highlights, removals.highlights);
+  } else if (Array.isArray(base.highlights)) {
+    merged.highlights = base.highlights;
+  }
+
+  // Officials
+  if (Array.isArray(incoming.officials)) {
+    merged.officials = mergeArrayPreservingExisting('officials', base.officials || [], incoming.officials, removals.officials);
+  } else if (Array.isArray(base.officials)) {
+    merged.officials = base.officials;
+  }
+
+  // Gallery (preserve metadata AND merge folders safely)
+  if (base.gallery || incoming.gallery) {
+    const baseGal = (base.gallery && typeof base.gallery === 'object') ? base.gallery : {};
+    const incGal = (incoming.gallery && typeof incoming.gallery === 'object') ? incoming.gallery : {};
+    merged.gallery = {
+      ...baseGal,
+      ...incGal,
+      cloudinaryBasePath: incGal.cloudinaryBasePath || baseGal.cloudinaryBasePath || 'rsam_website/events',
+      defaultItemsPerPage: incGal.defaultItemsPerPage || baseGal.defaultItemsPerPage || 20,
+      autoOptimizeAfterDays: incGal.autoOptimizeAfterDays || baseGal.autoOptimizeAfterDays || 7
+    };
+    if (Array.isArray(incGal.folders)) {
+      const mergedFolders = mergeArrayPreservingExisting('gallery', baseGal.folders || [], incGal.folders, removals.gallery);
+      merged.gallery.folders = mergedFolders.map((f, i) => {
+        const folderId = f.folderId || f.name || `folder_${i + 1}`;
+        const basePath = merged.gallery.cloudinaryBasePath || 'rsam_website/events';
+        const subfolder = f.cloudinarySubfolder || (folderId.includes('/') ? folderId : `${basePath}/${folderId}`);
         return {
+          ...f,
           folderId,
           cloudinarySubfolder: subfolder,
           title: f.title || folderId,
@@ -1305,20 +1432,114 @@ app.post('/api/save-gallery-config', async (req, res) => {
           displayOrder: f.displayOrder || (i + 1),
           description: f.description || ''
         };
-      })
+      });
+    } else if (Array.isArray(baseGal.folders)) {
+      merged.gallery.folders = baseGal.folders;
+    }
+  }
+
+  return merged;
+}
+
+function getSiteConfigPaths() {
+  return {
+    root: path.join(__dirname, '../data/site-config.json'),
+    local: path.join(__dirname, 'data/site-config.json')
+  };
+}
+
+function getGalleryConfigPaths() {
+  return {
+    root: path.join(__dirname, '../data/gallery-config.json'),
+    local: path.join(__dirname, 'data/gallery-config.json')
+  };
+}
+
+function readNewestSiteConfigFromDisk() {
+  const { root, local } = getSiteConfigPaths();
+  let rootCfg = null;
+  let localCfg = null;
+  if (fs.existsSync(root)) {
+    try { rootCfg = JSON.parse(fs.readFileSync(root, 'utf8')); } catch (e) {}
+  }
+  if (fs.existsSync(local)) {
+    try { localCfg = JSON.parse(fs.readFileSync(local, 'utf8')); } catch (e) {}
+  }
+  if (rootCfg && localCfg) {
+    return parseConfigTimestampMs(localCfg) > parseConfigTimestampMs(rootCfg) ? localCfg : rootCfg;
+  }
+  return rootCfg || localCfg || {};
+}
+
+function readNewestGalleryConfigFromDisk() {
+  const siteCfg = readNewestSiteConfigFromDisk();
+  if (siteCfg && siteCfg.gallery && Array.isArray(siteCfg.gallery.folders) && siteCfg.gallery.folders.length > 0) {
+    return siteCfg.gallery;
+  }
+  const { root, local } = getGalleryConfigPaths();
+  let rootGal = null;
+  let localGal = null;
+  if (fs.existsSync(root)) {
+    try { rootGal = JSON.parse(fs.readFileSync(root, 'utf8')); } catch (e) {}
+  }
+  if (fs.existsSync(local)) {
+    try { localGal = JSON.parse(fs.readFileSync(local, 'utf8')); } catch (e) {}
+  }
+  return rootGal || localGal || { cloudinaryBasePath: 'rsam_website/events', defaultItemsPerPage: 20, autoOptimizeAfterDays: 7, folders: [] };
+}
+
+function writeSiteConfigToDisk(configObj) {
+  const jsonStr = JSON.stringify(configObj, null, 2);
+  const { root, local } = getSiteConfigPaths();
+  try {
+    if (fs.existsSync(path.dirname(root))) fs.writeFileSync(root, jsonStr, 'utf8');
+  } catch (e) {}
+  try {
+    if (fs.existsSync(path.dirname(local))) fs.writeFileSync(local, jsonStr, 'utf8');
+  } catch (e) {}
+
+  if (configObj && configObj.gallery && Array.isArray(configObj.gallery.folders)) {
+    const gStr = JSON.stringify(configObj.gallery, null, 2);
+    const { root: gRoot, local: gLocal } = getGalleryConfigPaths();
+    try { if (fs.existsSync(path.dirname(gRoot))) fs.writeFileSync(gRoot, gStr, 'utf8'); } catch (e) {}
+    try { if (fs.existsSync(path.dirname(gLocal))) fs.writeFileSync(gLocal, gStr, 'utf8'); } catch (e) {}
+  }
+}
+
+/**
+ * Endpoint: POST /api/save-gallery-config
+ * Persists admin configured gallery folders & metadata non-destructively across both
+ * gallery-config.json and site-config.json for all users.
+ */
+app.post('/api/save-gallery-config', async (req, res) => {
+  try {
+    const { folders, defaultItemsPerPage, autoOptimizeAfterDays, cloudinaryBasePath, _meta } = req.body || {};
+    if (!Array.isArray(folders)) {
+      return res.status(400).json({ success: false, error: 'folders array is required.' });
+    }
+
+    const explicitRemovals = (_meta && _meta.explicitRemovals) ? _meta.explicitRemovals : {};
+    const currentSiteConfig = readNewestSiteConfigFromDisk();
+    const existingGal = (currentSiteConfig && currentSiteConfig.gallery) || readNewestGalleryConfigFromDisk() || {};
+
+    const incomingGallery = {
+      cloudinaryBasePath: cloudinaryBasePath || existingGal.cloudinaryBasePath || 'rsam_website/events',
+      defaultItemsPerPage: defaultItemsPerPage || existingGal.defaultItemsPerPage || 20,
+      autoOptimizeAfterDays: autoOptimizeAfterDays || existingGal.autoOptimizeAfterDays || 7,
+      folders
     };
 
-    const jsonStr = JSON.stringify(configData, null, 2);
+    const mergedConfig = mergeSiteConfigsSafely(
+      currentSiteConfig,
+      { gallery: incomingGallery },
+      explicitRemovals
+    );
+    mergedConfig.lastUpdated = new Date().toISOString();
 
-    if (fs.existsSync(path.dirname(configPath1))) {
-      fs.writeFileSync(configPath1, jsonStr, 'utf8');
-    }
-    if (fs.existsSync(path.dirname(configPath2))) {
-      fs.writeFileSync(configPath2, jsonStr, 'utf8');
-    }
+    writeSiteConfigToDisk(mergedConfig);
 
-    console.log('[Gallery Config] Saved updated gallery configuration for all users.');
-    return res.json({ success: true, message: 'Gallery configuration saved for all users.', config: configData });
+    console.log('[Gallery Config] Safely saved updated gallery configuration for all users.');
+    return res.json({ success: true, message: 'Gallery configuration saved for all users.', config: mergedConfig.gallery });
   } catch (err) {
     console.error('[Save Gallery Config Error]:', err.message);
     return res.status(500).json({ success: false, error: err.message });
@@ -1327,16 +1548,12 @@ app.post('/api/save-gallery-config', async (req, res) => {
 
 /**
  * GET /api/site-config
- * Serves live unified site configuration (fees, events, skinsuits, news, highlights, gallery, officials, ticker)
+ * Serves the newest live unified site configuration (fees, events, skinsuits, news, highlights, gallery, officials, ticker)
  */
 app.get('/api/site-config', (req, res) => {
   try {
-    const configPath2 = path.join(__dirname, '../data/site-config.json');
-    const configPath1 = path.join(__dirname, 'data/site-config.json');
-    const targetPath = fs.existsSync(configPath2) ? configPath2 : (fs.existsSync(configPath1) ? configPath1 : null);
-
-    if (targetPath) {
-      const data = JSON.parse(fs.readFileSync(targetPath, 'utf8'));
+    const data = readNewestSiteConfigFromDisk();
+    if (data && Object.keys(data).length > 0) {
       return res.json({ success: true, config: data });
     }
     return res.status(404).json({ success: false, error: 'site-config.json not found' });
@@ -1346,10 +1563,15 @@ app.get('/api/site-config', (req, res) => {
   }
 });
 
+let githubCommitQueue = Promise.resolve();
+
 /**
- * Commit data/site-config.json directly to GitHub Repository via REST API
+ * Commit data/site-config.json directly to GitHub Repository via REST API.
+ * Serialized and merge-safe: ALWAYS fetches the latest file from GitHub first,
+ * merges non-destructively (preserving previous entries unless explicitly removed),
+ * and retries once on SHA conflict (HTTP 409).
  */
-async function commitSiteConfigToGitHub(mergedConfig, optionalToken) {
+async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals = {}, retryCount = 0) {
   const ghToken = String(
     optionalToken ||
     process.env.GITHUB_PAT ||
@@ -1370,6 +1592,7 @@ async function commitSiteConfigToGitHub(mergedConfig, optionalToken) {
   const getUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}?ref=${branch}`;
 
   let currentSha = null;
+  let githubConfig = {};
   try {
     const getRes = await fetch(getUrl, {
       headers: {
@@ -1381,12 +1604,27 @@ async function commitSiteConfigToGitHub(mergedConfig, optionalToken) {
     if (getRes.ok) {
       const fileData = await getRes.json();
       currentSha = fileData.sha;
+      if (fileData.content) {
+        try {
+          const decoded = Buffer.from(fileData.content, 'base64').toString('utf8');
+          githubConfig = JSON.parse(decoded);
+        } catch (parseErr) {
+          console.warn('[GitHub API Content Parse Warning]:', parseErr.message);
+        }
+      }
     }
   } catch (e) {
     console.warn('[GitHub API SHA Fetch Warning]:', e.message);
   }
 
-  const jsonStr = JSON.stringify(mergedConfig, null, 2);
+  // Merge incoming changes onto the LATEST GitHub config so stale disk state can NEVER wipe existing entries
+  const finalConfig = mergeSiteConfigsSafely(githubConfig, incomingConfig, explicitRemovals);
+  finalConfig.lastUpdated = new Date().toISOString();
+
+  // Keep local server disk copies in exact sync with what is committed to GitHub
+  writeSiteConfigToDisk(finalConfig);
+
+  const jsonStr = JSON.stringify(finalConfig, null, 2);
   const contentBase64 = Buffer.from(jsonStr, 'utf8').toString('base64');
   const commitMsg = `Update data/site-config.json via Admin Portal [${new Date().toISOString().slice(0, 10)}]`;
 
@@ -1414,70 +1652,66 @@ async function commitSiteConfigToGitHub(mergedConfig, optionalToken) {
 
     const putResult = await putRes.json();
 
+    if (putRes.status === 409 && retryCount < 1) {
+      console.warn('[GitHub Auto-Sync] SHA conflict (409); re-fetching latest GitHub config and retrying merge...');
+      return commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals, retryCount + 1);
+    }
+
     if (!putRes.ok) {
       console.error('[GitHub API Commit Error]:', putResult);
       return { success: false, error: putResult.message || 'GitHub commit failed', githubResponse: putResult };
     }
 
-    console.log(`[GitHub Auto-Sync] Successfully committed updated data/site-config.json to GitHub! Commit SHA: ${putResult.commit ? putResult.commit.sha : 'success'}`);
-    return { success: true, commit: putResult.commit };
+    console.log(`[GitHub Auto-Sync] Successfully committed merged data/site-config.json to GitHub! Commit SHA: ${putResult.commit ? putResult.commit.sha : 'success'}`);
+    return { success: true, commit: putResult.commit, config: finalConfig };
   } catch (err) {
     console.error('[GitHub Auto-Sync Error]:', err.message);
     return { success: false, error: err.message };
   }
 }
 
+function commitSiteConfigToGitHub(incomingConfig, optionalToken, explicitRemovals = {}) {
+  const run = githubCommitQueue.then(() =>
+    commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals)
+  );
+  githubCommitQueue = run.catch(() => {});
+  return run;
+}
+
 /**
  * POST /api/save-site-config
- * Updates live unified site configuration across server and syncs to client files & GitHub repository
+ * Updates live unified site configuration non-destructively across server and syncs to client files & GitHub repository
  */
 app.post('/api/save-site-config', async (req, res) => {
   try {
-    const newConfig = req.body;
-    if (!newConfig || typeof newConfig !== 'object') {
+    const rawBody = req.body;
+    if (!rawBody || typeof rawBody !== 'object') {
       return res.status(400).json({ success: false, error: 'Invalid configuration object provided.' });
     }
 
-    const configPath2 = path.join(__dirname, '../data/site-config.json');
-    const configPath1 = path.join(__dirname, 'data/site-config.json');
+    const explicitRemovals = (rawBody._meta && rawBody._meta.explicitRemovals) ? rawBody._meta.explicitRemovals : {};
+    const newConfig = { ...rawBody };
+    delete newConfig._meta;
 
-    // Read existing to merge safely
-    let currentConfig = {};
-    if (fs.existsSync(configPath2)) {
-      try { currentConfig = JSON.parse(fs.readFileSync(configPath2, 'utf8')); } catch (e) {}
-    } else if (fs.existsSync(configPath1)) {
-      try { currentConfig = JSON.parse(fs.readFileSync(configPath1, 'utf8')); } catch (e) {}
-    }
+    const currentConfig = readNewestSiteConfigFromDisk();
+    const mergedConfig = mergeSiteConfigsSafely(currentConfig, newConfig, explicitRemovals);
+    mergedConfig.lastUpdated = new Date().toISOString();
 
-    const mergedConfig = {
-      ...currentConfig,
-      ...newConfig,
-      lastUpdated: new Date().toISOString()
-    };
+    writeSiteConfigToDisk(mergedConfig);
 
-    const jsonStr = JSON.stringify(mergedConfig, null, 2);
+    // Wait briefly or trigger background merge-safe commit to GitHub repository if GITHUB_PAT is set
+    const ghResult = await commitSiteConfigToGitHub(mergedConfig, null, explicitRemovals);
+    const finalConfig = (ghResult && ghResult.config) ? ghResult.config : mergedConfig;
 
-    try {
-      if (fs.existsSync(path.dirname(configPath2))) fs.writeFileSync(configPath2, jsonStr, 'utf8');
-    } catch(e) {}
-    try {
-      if (fs.existsSync(path.dirname(configPath1))) fs.writeFileSync(configPath1, jsonStr, 'utf8');
-    } catch(e) {}
-
-    // Also sync gallery folders if provided
-    if (mergedConfig.gallery && Array.isArray(mergedConfig.gallery.folders)) {
-      const gPath2 = path.join(__dirname, '../data/gallery-config.json');
-      const gPath1 = path.join(__dirname, 'data/gallery-config.json');
-      const gStr = JSON.stringify(mergedConfig.gallery, null, 2);
-      try { if (fs.existsSync(path.dirname(gPath2))) fs.writeFileSync(gPath2, gStr, 'utf8'); } catch(e) {}
-      try { if (fs.existsSync(path.dirname(gPath1))) fs.writeFileSync(gPath1, gStr, 'utf8'); } catch(e) {}
-    }
-
-    // Trigger background commit to GitHub repository if GITHUB_PAT is set
-    commitSiteConfigToGitHub(mergedConfig).catch(e => console.warn('[GitHub Auto-Sync Warning]:', e.message));
-
-    console.log('[Site Config] Permanently updated data/site-config.json for all users.');
-    return res.json({ success: true, message: 'data/site-config.json updated.', config: mergedConfig });
+    console.log('[Site Config] Safely updated data/site-config.json for all users (previous entries preserved).');
+    return res.json({
+      success: true,
+      message: ghResult && ghResult.success
+        ? 'data/site-config.json safely merged, updated, and committed to GitHub!'
+        : 'data/site-config.json safely merged and updated on server.',
+      githubSynced: !!(ghResult && ghResult.success),
+      config: finalConfig
+    });
   } catch (err) {
     console.error('[Save Site Config Error]:', err.message);
     return res.status(500).json({ success: false, error: err.message });
@@ -1508,13 +1742,17 @@ app.post('/api/sync-github-config', async (req, res) => {
     // Extract site config data
     const rawConfig = req.body.config || req.body.siteConfig || req.body.data || req.body;
     let newConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : { ...rawConfig };
+    const explicitRemovals = (newConfig._meta && newConfig._meta.explicitRemovals)
+      ? newConfig._meta.explicitRemovals
+      : (req.body._meta && req.body._meta.explicitRemovals ? req.body._meta.explicitRemovals : {});
 
-    // Clean authentication fields from config object
+    // Clean authentication/meta fields from config object
     delete newConfig.secretKey;
     delete newConfig.apiKey;
     delete newConfig.key;
     delete newConfig.githubToken;
     delete newConfig.token;
+    delete newConfig._meta;
 
     if (!newConfig || typeof newConfig !== 'object' || Object.keys(newConfig).length === 0) {
       return res.status(400).json({
@@ -1523,32 +1761,11 @@ app.post('/api/sync-github-config', async (req, res) => {
       });
     }
 
-    // Merge with existing configuration on disk
-    const configPath2 = path.join(__dirname, '../data/site-config.json');
-    const configPath1 = path.join(__dirname, 'data/site-config.json');
+    const currentConfig = readNewestSiteConfigFromDisk();
+    const mergedConfig = mergeSiteConfigsSafely(currentConfig, newConfig, explicitRemovals);
+    mergedConfig.lastUpdated = new Date().toISOString();
 
-    let currentConfig = {};
-    if (fs.existsSync(configPath2)) {
-      try { currentConfig = JSON.parse(fs.readFileSync(configPath2, 'utf8')); } catch (e) {}
-    } else if (fs.existsSync(configPath1)) {
-      try { currentConfig = JSON.parse(fs.readFileSync(configPath1, 'utf8')); } catch (e) {}
-    }
-
-    const mergedConfig = {
-      ...currentConfig,
-      ...newConfig,
-      lastUpdated: new Date().toISOString()
-    };
-
-    const jsonStr = JSON.stringify(mergedConfig, null, 2);
-
-    // Save locally on server disk
-    try {
-      if (fs.existsSync(path.dirname(configPath2))) fs.writeFileSync(configPath2, jsonStr, 'utf8');
-    } catch (e) {}
-    try {
-      if (fs.existsSync(path.dirname(configPath1))) fs.writeFileSync(configPath1, jsonStr, 'utf8');
-    } catch (e) {}
+    writeSiteConfigToDisk(mergedConfig);
 
     // Extract GitHub Token
     const ghToken = String(
@@ -1560,14 +1777,15 @@ app.post('/api/sync-github-config', async (req, res) => {
       ''
     ).trim();
 
-    const ghResult = await commitSiteConfigToGitHub(mergedConfig, ghToken);
+    const ghResult = await commitSiteConfigToGitHub(mergedConfig, ghToken, explicitRemovals);
+    const finalConfig = (ghResult && ghResult.config) ? ghResult.config : mergedConfig;
 
     if (!ghResult.success) {
       return res.json({
         success: true,
         localOnly: true,
         message: `data/site-config.json updated locally on server disk. GitHub Sync: ${ghResult.reason || ghResult.error || 'Failed to sync to GitHub'}`,
-        config: mergedConfig
+        config: finalConfig
       });
     }
 
@@ -1575,7 +1793,7 @@ app.post('/api/sync-github-config', async (req, res) => {
       success: true,
       message: 'data/site-config.json updated locally and committed to GitHub repository! Netlify deployment triggered.',
       commit: ghResult.commit ? { sha: ghResult.commit.sha, html_url: ghResult.commit.html_url } : null,
-      config: mergedConfig
+      config: finalConfig
     });
 
   } catch (err) {

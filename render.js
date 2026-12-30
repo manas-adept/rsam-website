@@ -219,8 +219,9 @@ function getActiveEventConfig() {
 
 function getActiveNewsItems() {
   const live = getLiveSiteConfig();
-  if (live && Array.isArray(live.news) && live.news.length > 0) {
-    return live.news.filter(n => !n.archived);
+  if (live) {
+    if (Array.isArray(live.news)) return live.news.filter(n => !n.archived);
+    if (Array.isArray(live.newsItems)) return live.newsItems.filter(n => !n.archived);
   }
   const saved = localStorage.getItem("RSAM_ADMIN_NEWS");
   if (saved) {
@@ -236,7 +237,7 @@ function getActiveNewsItems() {
 
 function getActiveHighlights() {
   const live = getLiveSiteConfig();
-  if (live && Array.isArray(live.highlights) && live.highlights.length > 0) {
+  if (live && Array.isArray(live.highlights)) {
     return live.highlights;
   }
   const saved = localStorage.getItem("RSAM_ADMIN_HIGHLIGHTS");
@@ -1302,12 +1303,17 @@ window.openGalleryFolder = function(folderId) {
 };
 
 function getActiveGalleryFoldersConfig() {
-  // 1. Primary Source of Truth: site-config gallery folders or window.GALLERY_CONFIG
+  // 1. Primary Source of Truth: window.LIVE_SITE_CONFIG.gallery.folders
+  const live = getLiveSiteConfig();
+  if (live && live.gallery && Array.isArray(live.gallery.folders) && live.gallery.folders.length > 0) {
+    return live.gallery.folders;
+  }
+  // 2. Fallback: window.CONFIG.gallery or window.GALLERY_CONFIG
   const config = (window.CONFIG && window.CONFIG.gallery) || window.GALLERY_CONFIG || {};
   if (config.folders && Array.isArray(config.folders) && config.folders.length > 0) {
     return config.folders;
   }
-  // 2. Fallback: Saved admin folders in localStorage if valid
+  // 3. Fallback: Saved admin folders in localStorage if valid
   const saved = localStorage.getItem("RSAM_ADMIN_GALLERY_FOLDERS");
   if (saved) {
     try {
@@ -1986,26 +1992,50 @@ if (document.readyState === "loading") {
 // Background async data hydration & live gallery sync (non-blocking)
 const baseUrl = (window.ENV_CONFIG && window.ENV_CONFIG.backendUrl) || 'http://localhost:3001';
 
+function parseSiteConfigTimestampMs(cfg) {
+  if (!cfg || !cfg.lastUpdated) return 0;
+  const ms = new Date(cfg.lastUpdated).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+const cacheBust = `?v=${Date.now()}`;
+
 Promise.all([
-  fetch("data/site-config.json").then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch(`${baseUrl}/api/site-config`).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch(`data/site-config.json${cacheBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch(`${baseUrl}/api/site-config${cacheBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/news-items.json").then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/upcoming-events.json").then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/highlights.json").then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/officials.json").then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/affiliations.json").then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/gallery.json").then(r => r.ok ? r.json() : null).catch(() => null),
-  fetch("data/gallery-config.json").then(r => r.ok ? r.json() : null).catch(() => null),
+  fetch(`data/gallery-config.json${cacheBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
   fetch("data/cloudinary-media-map.json").then(r => r.ok ? r.json() : null).catch(() => null),
 ]).then(async ([localSiteConfig, liveSiteConfig, newsItems, upcomingEvents, highlights, officials, affiliations, galleryData, galleryConfig, cloudMap]) => {
-  const siteConfigData = (liveSiteConfig && liveSiteConfig.config) || localSiteConfig;
+  const apiConfig = (liveSiteConfig && liveSiteConfig.config) ? liveSiteConfig.config : null;
+  let siteConfigData = null;
+  if (localSiteConfig && apiConfig) {
+    siteConfigData = parseSiteConfigTimestampMs(apiConfig) > parseSiteConfigTimestampMs(localSiteConfig)
+      ? apiConfig
+      : localSiteConfig;
+  } else {
+    siteConfigData = localSiteConfig || apiConfig;
+  }
+
   if (siteConfigData) {
+    const syncedNews = Array.isArray(siteConfigData.news)
+      ? siteConfigData.news
+      : (Array.isArray(siteConfigData.newsItems) ? siteConfigData.newsItems : null);
+    if (syncedNews) {
+      siteConfigData.news = syncedNews;
+      siteConfigData.newsItems = syncedNews;
+    }
     window.LIVE_SITE_CONFIG = siteConfigData;
     try {
       if (siteConfigData.events) localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(siteConfigData.events));
-      if (siteConfigData.news) {
-        window.NEWS = { items: siteConfigData.news };
-        localStorage.setItem("RSAM_ADMIN_NEWS", JSON.stringify(siteConfigData.news));
+      if (syncedNews) {
+        window.NEWS = { items: syncedNews };
+        localStorage.setItem("RSAM_ADMIN_NEWS", JSON.stringify(syncedNews));
       }
       if (siteConfigData.highlights) {
         window.HIGHLIGHTS = siteConfigData.highlights;
@@ -2017,7 +2047,7 @@ Promise.all([
       }
       if (siteConfigData.gallery) {
         window.GALLERY_CONFIG = siteConfigData.gallery;
-        if (siteConfigData.gallery.folders) {
+        if (Array.isArray(siteConfigData.gallery.folders)) {
           localStorage.setItem("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(siteConfigData.gallery.folders));
         }
       }

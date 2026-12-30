@@ -10,6 +10,29 @@
   },
   "events": [
     {
+      "id": "evt_1797256843529",
+      "title": "2nd Winter Skate Championship",
+      "category": "District Championship",
+      "year": "2026",
+      "date": "27th December 2026",
+      "startDateTime": "2026-12-27T09:30",
+      "endDateTime": "2026-12-27T04:00",
+      "deadline": "2026-12-27T09:00:00+05:30",
+      "location": "S.S. Children Academy",
+      "feeType": "online",
+      "payToOrganizer": false,
+      "baseFee": 500,
+      "gatewayPercent": 2,
+      "gstPercent": 18,
+      "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1797256747/2winter_y66j9h.jpg",
+      "description": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
+      "body": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
+      "showOnTicker": true,
+      "showDeadlineOnTicker": false,
+      "isRegistrationActive": false,
+      "archived": false
+    },
+    {
       "id": "evt_district_2026",
       "title": "4th District Championship cum State Trial 2026",
       "category": "District Championship",
@@ -27,7 +50,7 @@
       "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1788882417/event-selection-trial-rsfi-2026.jpg",
       "description": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "body": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
-      "showOnTicker": true,
+      "showOnTicker": false,
       "isRegistrationActive": true,
       "archived": false
     },
@@ -76,6 +99,22 @@
   ],
   "news": [
     {
+      "title": "4th District Championship cum State Trial 2026",
+      "tag": "news",
+      "date": "11 October 2026",
+      "location": "Springfields School, New Moradabad",
+      "body": "Over 200 Skaters Shine at 4th District Championship 2026; 31 Selected for UP State Championship in Noida\n\nThe Roller Sports Association Moradabad successfully concluded the 4th District Championship 2026, witnessing enthusiastic participation from over 200 young skaters across the district. After a series of high-energy races and impressive displays of skill, 31 standout skaters have been selected to represent Moradabad at the upcoming 12th UPRSA (Uttar Pradesh Roller Sports Association) State Championship 2026.\n\nThe state-level championship is scheduled to be held at the Devaswom Skating Banked Track, Noida from October 22–25, 2026.\n\nSpeaking on the occasion, Devendra Rana (General Secretary) congratulated all the participants and lauded the growing passion for roller sports in the city. \"Seeing more than 200 skaters compete with such determination and sportsmanship reflects the bright future of skating in Moradabad. We are proud of the 31 selected athletes and are confident they will bring laurels to the district at the state championship in Noida,\" he said.\n\nThe championship saw skaters compete across various age categories, supported by coaches, officials, and cheering parents. The selected squad will undergo preparatory training sessions ahead of the tournament in Noida.",
+      "archived": false
+    },
+    {
+      "title": "7th UP Open State (Flat Track)",
+      "tag": "news",
+      "date": "19 July 2026",
+      "location": "Central Academy, Lucknow",
+      "body": "Moradabad speeders won 5 Gold, 8 Silver and 4+ Bronze Medals at 7th UP Open-state Championship at Central Academy, Lucknow. Organized by UPRSA and hosted by LRSA.",
+      "archived": false
+    },
+    {
       "tag": "news",
       "title": "Moradabad Skaters Shine at Run on Wheels 4.0 Marathon, Agra",
       "date": "2026-05-10",
@@ -104,6 +143,22 @@
     }
   ],
   "newsItems": [
+    {
+      "title": "4th District Championship cum State Trial 2026",
+      "tag": "news",
+      "date": "11 October 2026",
+      "location": "Springfields School, New Moradabad",
+      "body": "Over 200 Skaters Shine at 4th District Championship 2026; 31 Selected for UP State Championship in Noida\n\nThe Roller Sports Association Moradabad successfully concluded the 4th District Championship 2026, witnessing enthusiastic participation from over 200 young skaters across the district. After a series of high-energy races and impressive displays of skill, 31 standout skaters have been selected to represent Moradabad at the upcoming 12th UPRSA (Uttar Pradesh Roller Sports Association) State Championship 2026.\n\nThe state-level championship is scheduled to be held at the Devaswom Skating Banked Track, Noida from October 22–25, 2026.\n\nSpeaking on the occasion, Devendra Rana (General Secretary) congratulated all the participants and lauded the growing passion for roller sports in the city. \"Seeing more than 200 skaters compete with such determination and sportsmanship reflects the bright future of skating in Moradabad. We are proud of the 31 selected athletes and are confident they will bring laurels to the district at the state championship in Noida,\" he said.\n\nThe championship saw skaters compete across various age categories, supported by coaches, officials, and cheering parents. The selected squad will undergo preparatory training sessions ahead of the tournament in Noida.",
+      "archived": false
+    },
+    {
+      "title": "7th UP Open State (Flat Track)",
+      "tag": "news",
+      "date": "19 July 2026",
+      "location": "Central Academy, Lucknow",
+      "body": "Moradabad speeders won 5 Gold, 8 Silver and 4+ Bronze Medals at 7th UP Open-state Championship at Central Academy, Lucknow. Organized by UPRSA and hosted by LRSA.",
+      "archived": false
+    },
     {
       "tag": "news",
       "title": "Moradabad Skaters Shine at Run on Wheels 4.0 Marathon, Agra",
@@ -220,7 +275,7 @@
       "designation": "President",
       "designationClass": "president",
       "degrees": "",
-      "photo": "https://res.cloudinary.com/igjmhsju/image/upload/v1788797450/rsam_website/officials/refree_dummy.png",
+      "photo": "https://res.cloudinary.com/igjmhsju/image/upload/v1790855940/ashok_singhal_qxhfet.jpg",
       "category": "executive"
     },
     {
@@ -373,5 +428,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-10-05T14:42:38.055Z"
+  "lastUpdated": "2026-12-30T07:59:33.064Z"
 }

@@ -395,23 +395,107 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  function parseConfigTimestampMs(cfg) {
+    if (!cfg || !cfg.lastUpdated) return 0;
+    const ms = new Date(cfg.lastUpdated).getTime();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+
+  function getSiteConfigItemKey(section, item) {
+    if (!item || typeof item !== "object") return "";
+    if (section === "gallery") {
+      const fid = item.folderId || item.id || item.cloudinarySubfolder || item.title || "";
+      return fid ? `gal:${String(fid).trim().toLowerCase()}` : "";
+    }
+    if (item.id) return `id:${String(item.id).trim().toLowerCase()}`;
+    if (section === "events") return `ev:${String(item.title || item.name || "").trim().toLowerCase()}`;
+    if (section === "news" || section === "newsItems") {
+      const t = String(item.title || "").trim().toLowerCase();
+      const d = String(item.date || "").trim().toLowerCase();
+      return t ? `news:${t}|${d}` : "";
+    }
+    if (section === "highlights") {
+      const c = String(item.caption || "").trim().toLowerCase();
+      const e = String(item.event || "").trim().toLowerCase();
+      return (c || e) ? `hl:${c}|${e}` : "";
+    }
+    if (section === "officials") {
+      const n = String(item.name || "").trim().toLowerCase();
+      const d = String(item.designation || "").trim().toLowerCase();
+      return (n || d) ? `off:${n}|${d}` : "";
+    }
+    return "";
+  }
+
+  const explicitRemovals = {
+    events: new Set(),
+    news: new Set(),
+    highlights: new Set(),
+    officials: new Set(),
+    gallery: new Set()
+  };
+
+  function recordExplicitRemoval(section, item) {
+    const key = getSiteConfigItemKey(section, item);
+    if (key && explicitRemovals[section]) {
+      explicitRemovals[section].add(key);
+    }
+  }
+
+  function serializeExplicitRemovals() {
+    const out = {};
+    Object.keys(explicitRemovals).forEach(sec => {
+      if (explicitRemovals[sec].size > 0) {
+        out[sec] = Array.from(explicitRemovals[sec]);
+      }
+    });
+    return out;
+  }
+
+  function resetExplicitRemovals() {
+    Object.keys(explicitRemovals).forEach(sec => explicitRemovals[sec].clear());
+  }
+
+  function syncLocalStorageFromSiteConfig(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    if (Array.isArray(cfg.events)) localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(cfg.events));
+    const newsArr = Array.isArray(cfg.news) ? cfg.news : (Array.isArray(cfg.newsItems) ? cfg.newsItems : null);
+    if (newsArr) localStorage.setItem("RSAM_ADMIN_NEWS", JSON.stringify(newsArr));
+    if (Array.isArray(cfg.highlights)) localStorage.setItem("RSAM_ADMIN_HIGHLIGHTS", JSON.stringify(cfg.highlights));
+    if (Array.isArray(cfg.officials)) localStorage.setItem("RSAM_ADMIN_OFFICIALS", JSON.stringify(cfg.officials));
+    if (cfg.gallery && Array.isArray(cfg.gallery.folders)) {
+      localStorage.setItem("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(cfg.gallery.folders));
+    }
+    if (cfg.fees) localStorage.setItem("RSAM_ADMIN_FEE_CONFIG", JSON.stringify(cfg.fees));
+    if (cfg.skinsuit || cfg.skinsuits) {
+      const sObj = Array.isArray(cfg.skinsuits) ? cfg.skinsuits[0] : (cfg.skinsuits || cfg.skinsuit);
+      if (sObj) localStorage.setItem("RSAM_ADMIN_SKINSUIT", JSON.stringify(sObj));
+    }
+  }
+
   async function fetchSiteConfigInAdmin() {
     try {
       const cacheBust = `?v=${Date.now()}`;
-      const localRes = await fetch(`data/site-config.json${cacheBust}`);
-      if (localRes.ok) {
-        const localData = await localRes.json();
-        if (localData) {
-          window.LIVE_SITE_CONFIG = localData;
-        }
-      }
       const baseUrl = getAdminApiBaseUrl();
-      const apiRes = await fetch(`${baseUrl}/api/site-config${cacheBust}`);
-      if (apiRes.ok) {
-        const apiData = await apiRes.json();
-        if (apiData && apiData.config) {
-          window.LIVE_SITE_CONFIG = apiData.config;
-        }
+      const [localData, apiData] = await Promise.all([
+        fetch(`data/site-config.json${cacheBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`${baseUrl}/api/site-config${cacheBust}`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+      ]);
+
+      const apiConfig = (apiData && apiData.config) ? apiData.config : null;
+      let chosen = null;
+
+      if (localData && apiConfig) {
+        chosen = parseConfigTimestampMs(apiConfig) > parseConfigTimestampMs(localData) ? apiConfig : localData;
+      } else {
+        chosen = localData || apiConfig;
+      }
+
+      if (chosen) {
+        if (Array.isArray(chosen.news)) chosen.newsItems = chosen.news;
+        else if (Array.isArray(chosen.newsItems)) chosen.news = chosen.newsItems;
+        window.LIVE_SITE_CONFIG = chosen;
+        syncLocalStorageFromSiteConfig(chosen);
       }
     } catch(e) {
       console.warn("Error loading site config in admin:", e);
@@ -438,42 +522,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
   async function persistSiteConfig(partialConfig, categoryTag = null, options = {}) {
     if (!window.LIVE_SITE_CONFIG) window.LIVE_SITE_CONFIG = {};
-    window.LIVE_SITE_CONFIG = {
+
+    const nextConfig = {
       ...window.LIVE_SITE_CONFIG,
       ...partialConfig
     };
-    if (partialConfig.fees) {
-      localStorage.setItem("RSAM_ADMIN_FEE_CONFIG", JSON.stringify(partialConfig.fees));
+
+    // Preserve gallery metadata on partial updates
+    if (partialConfig.gallery) {
+      const prevGal = window.LIVE_SITE_CONFIG.gallery || {};
+      nextConfig.gallery = {
+        ...prevGal,
+        ...partialConfig.gallery,
+        cloudinaryBasePath: partialConfig.gallery.cloudinaryBasePath || prevGal.cloudinaryBasePath || "rsam_website/events",
+        defaultItemsPerPage: partialConfig.gallery.defaultItemsPerPage || prevGal.defaultItemsPerPage || 20,
+        autoOptimizeAfterDays: partialConfig.gallery.autoOptimizeAfterDays || prevGal.autoOptimizeAfterDays || 7
+      };
     }
-    if (partialConfig.events) {
-      localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(partialConfig.events));
+
+    // Always keep news & newsItems synchronized
+    if (Array.isArray(partialConfig.news)) {
+      nextConfig.news = partialConfig.news;
+      nextConfig.newsItems = partialConfig.news;
+    } else if (Array.isArray(partialConfig.newsItems)) {
+      nextConfig.news = partialConfig.newsItems;
+      nextConfig.newsItems = partialConfig.newsItems;
     }
-    if (partialConfig.news) {
-      localStorage.setItem("RSAM_ADMIN_NEWS", JSON.stringify(partialConfig.news));
-    }
-    if (partialConfig.highlights) {
-      localStorage.setItem("RSAM_ADMIN_HIGHLIGHTS", JSON.stringify(partialConfig.highlights));
-    }
-    if (partialConfig.officials) {
-      localStorage.setItem("RSAM_ADMIN_OFFICIALS", JSON.stringify(partialConfig.officials));
-    }
-    if (partialConfig.skinsuits || partialConfig.skinsuit) {
-      const sObj = Array.isArray(partialConfig.skinsuits) ? partialConfig.skinsuits[0] : (partialConfig.skinsuits || partialConfig.skinsuit);
-      if (sObj) {
-        localStorage.setItem("RSAM_ADMIN_SKINSUIT", JSON.stringify(sObj));
-      }
-    }
+
+    window.LIVE_SITE_CONFIG = nextConfig;
+    syncLocalStorageFromSiteConfig(partialConfig);
 
     if (options.isBatchPublish === true) {
       const baseUrl = getAdminApiBaseUrl();
       try {
+        const payload = {
+          ...window.LIVE_SITE_CONFIG,
+          _meta: {
+            explicitRemovals: serializeExplicitRemovals()
+          }
+        };
         const res = await fetch(`${baseUrl}/api/save-site-config`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(window.LIVE_SITE_CONFIG)
+          body: JSON.stringify(payload)
         });
         const data = await res.json();
         if (res.ok && data && data.success) {
+          if (data.config) {
+            window.LIVE_SITE_CONFIG = data.config;
+            syncLocalStorageFromSiteConfig(data.config);
+          }
+          resetExplicitRemovals();
+          sessionBaseline = null;
+          snapshotSessionBaseline();
           unsavedTabsSet.clear();
           hasUnsavedEdits = false;
           const batchBar = document.getElementById("adminBatchBar");
@@ -481,7 +582,17 @@ document.addEventListener("DOMContentLoaded", () => {
             batchBar.hidden = true;
             batchBar.style.display = "none";
           }
-          notify("✓ All admin changes published live & synced to GitHub in 1 single commit!", "success");
+          renderAdminEvents();
+          renderAdminNews();
+          renderAdminHighlights();
+          renderAdminOfficials();
+          renderAdminGalleryFolders();
+          updateAdminTabBadges();
+          if (data.githubSynced === false) {
+            notify("✓ Saved on server (previous entries preserved). Note: GitHub auto-sync is not configured on server (GITHUB_PAT missing).", "success");
+          } else {
+            notify("✓ All admin changes safely merged, published live & synced to GitHub in 1 single commit!", "success");
+          }
         } else {
           notify("⚠️ Saved in browser, but server sync warning: " + ((data && data.error) || "Unknown error"), "error");
         }
@@ -495,15 +606,23 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   async function publishAllSiteConfigBatch() {
+    const existingGal = (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery) || {};
+    const newsList = getAdminNews();
     const fullConfig = {
       fees: (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.fees) || {},
       events: getAdminEvents(),
-      news: getAdminNews(),
-      newsItems: getAdminNews(),
+      news: newsList,
+      newsItems: newsList,
       highlights: getAdminHighlights(),
       officials: getAdminOfficials(),
       skinsuit: (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.skinsuit) || {},
-      gallery: (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery) || {},
+      gallery: {
+        ...existingGal,
+        cloudinaryBasePath: existingGal.cloudinaryBasePath || "rsam_website/events",
+        defaultItemsPerPage: existingGal.defaultItemsPerPage || 20,
+        autoOptimizeAfterDays: existingGal.autoOptimizeAfterDays || 7,
+        folders: getAdminGalleryFolders()
+      },
       ticker: (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.ticker) || "🚀 Welcome to Roller Sports Association Moradabad (RSAM)...",
       lastUpdated: new Date().toISOString()
     };
@@ -582,8 +701,9 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function getAdminNews() {
-    if (window.LIVE_SITE_CONFIG && Array.isArray(window.LIVE_SITE_CONFIG.news)) {
-      return window.LIVE_SITE_CONFIG.news;
+    if (window.LIVE_SITE_CONFIG) {
+      if (Array.isArray(window.LIVE_SITE_CONFIG.news)) return window.LIVE_SITE_CONFIG.news;
+      if (Array.isArray(window.LIVE_SITE_CONFIG.newsItems)) return window.LIVE_SITE_CONFIG.newsItems;
     }
     const newsObj = typeof NEWS !== 'undefined' ? NEWS : (window.NEWS || {});
     return newsObj.items || [];
@@ -762,7 +882,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const events = getAdminEvents();
     if (events[idx]) {
       events[idx].archived = !events[idx].archived;
-      localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(events));
+      persistSiteConfig({ events }, "Events");
       renderAdminEvents();
       notify(events[idx].archived ? `📦 ${events[idx].title} archived (hidden from website).` : `🟢 ${events[idx].title} re-activated!`);
     }
@@ -772,7 +892,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const events = getAdminEvents();
     if (events[idx]) {
       events[idx].showOnTicker = !events[idx].showOnTicker;
-      localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(events));
+      persistSiteConfig({ events }, "Events");
       renderAdminEvents();
       notify(`✓ Ticker visibility updated for ${events[idx].title}`);
     }
@@ -806,10 +926,12 @@ document.addEventListener("DOMContentLoaded", () => {
   window.deleteEventItem = function(idx) {
     if (!confirm("Are you sure you want to delete this event?")) return;
     const events = getAdminEvents();
+    if (events[idx]) recordExplicitRemoval("events", events[idx]);
     events.splice(idx, 1);
-    localStorage.setItem("RSAM_ADMIN_EVENTS", JSON.stringify(events));
+    persistSiteConfig({ events }, "Events");
     renderAdminEvents();
-    notify("Event deleted.");
+    updateAdminTabBadges();
+    notify("Event removed in draft. Click 'Publish & Save All Changes' to apply live.");
   };
 
   // ── Render News Tab Cards ──
@@ -866,7 +988,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const items = getAdminNews();
     if (!items[idx]) return;
     items[idx].archived = !items[idx].archived;
-    await persistSiteConfig({ news: items });
+    await persistSiteConfig({ news: items, newsItems: items }, "Circulars");
     renderAdminNews();
     notify(items[idx].archived ? "📦 Circular archived (hidden from website)." : "🟢 Circular re-activated!");
   };
@@ -874,10 +996,12 @@ document.addEventListener("DOMContentLoaded", () => {
   window.deleteNewsItem = async function(idx) {
     if (!confirm("Are you sure you want to delete this circular?")) return;
     const items = getAdminNews();
+    if (items[idx]) recordExplicitRemoval("news", items[idx]);
     items.splice(idx, 1);
-    await persistSiteConfig({ news: items });
+    await persistSiteConfig({ news: items, newsItems: items }, "Circulars");
     renderAdminNews();
-    notify("✓ Circular deleted successfully.");
+    updateAdminTabBadges();
+    notify("✓ Circular removed in draft. Click 'Publish & Save All Changes' to apply live.");
   };
 
   // ── Render Highlights Tab Cards ──
@@ -936,7 +1060,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const items = getAdminHighlights();
     if (items[idx]) {
       items[idx].archived = !items[idx].archived;
-      await persistSiteConfig({ highlights: items });
+      await persistSiteConfig({ highlights: items }, "Highlights");
       renderAdminHighlights();
       notify(`✓ Highlight status updated to ${items[idx].archived ? 'Archived' : 'Active'}.`);
     }
@@ -945,10 +1069,12 @@ document.addEventListener("DOMContentLoaded", () => {
   window.deleteHlItem = async function(idx) {
     if (!confirm("Are you sure you want to delete this highlight?")) return;
     const items = getAdminHighlights();
+    if (items[idx]) recordExplicitRemoval("highlights", items[idx]);
     items.splice(idx, 1);
-    await persistSiteConfig({ highlights: items });
+    await persistSiteConfig({ highlights: items }, "Highlights");
     renderAdminHighlights();
-    notify("✓ Highlight deleted successfully.");
+    updateAdminTabBadges();
+    notify("✓ Highlight removed in draft. Click 'Publish & Save All Changes' to apply live.");
   };
 
   // ── Render Officials Tab Cards ──
@@ -994,9 +1120,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const temp = items[idx];
       items[idx] = items[idx - 1];
       items[idx - 1] = temp;
-      await persistSiteConfig({ officials: items });
+      await persistSiteConfig({ officials: items }, "Officials");
       renderAdminOfficials();
-      notify("✓ Lineup order updated successfully!");
+      notify("✓ Lineup order updated in draft!");
     }
   };
 
@@ -1006,19 +1132,21 @@ document.addEventListener("DOMContentLoaded", () => {
       const temp = items[idx];
       items[idx] = items[idx + 1];
       items[idx + 1] = temp;
-      await persistSiteConfig({ officials: items });
+      await persistSiteConfig({ officials: items }, "Officials");
       renderAdminOfficials();
-      notify("✓ Lineup order updated successfully!");
+      notify("✓ Lineup order updated in draft!");
     }
   };
 
   window.deleteOfficialItem = async function(idx) {
     if (!confirm("Are you sure you want to delete this official?")) return;
     const items = getAdminOfficials();
+    if (items[idx]) recordExplicitRemoval("officials", items[idx]);
     items.splice(idx, 1);
-    await persistSiteConfig({ officials: items });
+    await persistSiteConfig({ officials: items }, "Officials");
     renderAdminOfficials();
-    notify("✓ Official deleted successfully.");
+    updateAdminTabBadges();
+    notify("✓ Official removed in draft. Click 'Publish & Save All Changes' to apply live.");
   };
 
 
@@ -2534,39 +2662,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ── Photo Gallery Folders Metadata Control ──
   function getAdminGalleryFolders() {
+    if (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery && Array.isArray(window.LIVE_SITE_CONFIG.gallery.folders)) {
+      return window.LIVE_SITE_CONFIG.gallery.folders;
+    }
     const saved = localStorage.getItem("RSAM_ADMIN_GALLERY_FOLDERS");
     if (saved) {
-      try { return JSON.parse(saved); } catch (e) {}
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
     }
-    return [
-      {
-        folderId: "lko_uprsa_7th_2026",
-        cloudinarySubfolder: "rsam_website/gallery/lko_uprsa_7th_2026",
-        title: "7th UP Open State Championship",
-        date: "July 19, 2026",
-        location: "Central Academy, Lucknow",
-        category: "State Championship",
-        description: "Speed skaters from Moradabad claiming 5 Gold and 8 Silver medals."
-      },
-      {
-        folderId: "dmr_hospital_2026",
-        cloudinarySubfolder: "rsam_website/gallery/dmr_hospital_2026",
-        title: "Moradabad Skaters Felicitation at DMR Hospital",
-        date: "August 2026",
-        location: "DMR Hospital, Moradabad",
-        category: "Felicitation",
-        description: "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists."
-      },
-      {
-        folderId: "felicitaion_ceremony_dmr_2026",
-        cloudinarySubfolder: "rsam_website/gallery/felicitaion_ceremony_dmr_2026",
-        title: "Felicitation Ceremony Moradabad",
-        date: "April 18, 2026",
-        location: "Moradabad",
-        category: "Felicitation",
-        description: "Honoring RSAM athletes for outstanding sportsmanship and track achievements."
-      }
-    ];
+    return [];
   }
 
   function renderAdminGalleryFolders() {
@@ -2639,24 +2745,17 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
-  async function persistAdminGalleryFolders(folders) {
+  function persistAdminGalleryFolders(folders) {
+    const prevGal = (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery) || {};
+    const mergedGal = {
+      ...prevGal,
+      cloudinaryBasePath: prevGal.cloudinaryBasePath || "rsam_website/events",
+      defaultItemsPerPage: prevGal.defaultItemsPerPage || 20,
+      autoOptimizeAfterDays: prevGal.autoOptimizeAfterDays || 7,
+      folders
+    };
     localStorage.setItem("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(folders));
-    const baseUrl = getAdminApiBaseUrl();
-    try {
-      await fetch(`${baseUrl}/api/save-gallery-config`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folders })
-      });
-      await fetch(`${baseUrl}/api/save-site-config`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ gallery: { folders } })
-      });
-      notify("✓ Gallery folder order & archive settings saved globally for all website users!");
-    } catch (e) {
-      console.warn("Backend save gallery config warning:", e);
-    }
+    persistSiteConfig({ gallery: mergedGal }, "Gallery");
   }
 
   window.moveGalleryFolderItem = function(idx, direction) {
@@ -2712,11 +2811,13 @@ document.addEventListener("DOMContentLoaded", () => {
   window.deleteGalleryFolderItem = function(idx) {
     if (!confirm("Are you sure you want to delete this photo gallery folder?")) return;
     const folders = getAdminGalleryFolders();
+    if (folders[idx]) recordExplicitRemoval("gallery", folders[idx]);
     folders.splice(idx, 1);
     folders.forEach((f, i) => { f.displayOrder = i + 1; });
     persistAdminGalleryFolders(folders);
     renderAdminGalleryFolders();
-    notify("✓ Photo gallery folder deleted.");
+    updateAdminTabBadges();
+    notify("✓ Photo gallery folder removed in draft. Click 'Publish & Save All Changes' to apply live.");
   };
 
 
@@ -3027,6 +3128,7 @@ document.addEventListener("DOMContentLoaded", () => {
           await new Promise(resolve => {
             const reader = new FileReader();
             reader.onload = async (ev) => {
+              const base64Data = ev.target.result;
               const baseUrl = getAdminApiBaseUrl();
               try {
                 const res = await fetch(`${baseUrl}/api/upload-cloudinary`, {
@@ -3410,7 +3512,9 @@ document.addEventListener("DOMContentLoaded", () => {
         notify("✓ Event updated in draft! Click 'Publish & Save All Changes' when ready to deploy to live site.", "success");
       } else if (activeModalType === "news") {
         const items = getAdminNews();
+        const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
         const newItem = {
+          ...(prevItem || {}),
           title: document.getElementById("mNewsTitle").value.trim(),
           tag: document.getElementById("mNewsTag").value,
           date: document.getElementById("mNewsDate").value.trim(),
@@ -3418,17 +3522,23 @@ document.addEventListener("DOMContentLoaded", () => {
           body: document.getElementById("mNewsBody").value.trim(),
           archived: document.getElementById("mNewsArchived") ? document.getElementById("mNewsArchived").checked : false
         };
-        if (activeModalIdx !== null) items[activeModalIdx] = newItem;
-        else items.unshift(newItem);
-        const newsStr = JSON.stringify(items);
-        localStorage.setItem("RSAM_ADMIN_NEWS", newsStr);
-        updateSessionBaselineKey("news", newsStr);
-        persistSiteConfig({ news: items }, "Circulars");
+        if (prevItem) {
+          const oldKey = getSiteConfigItemKey("news", prevItem);
+          const newKey = getSiteConfigItemKey("news", newItem);
+          if (oldKey && oldKey !== newKey) recordExplicitRemoval("news", prevItem);
+          items[activeModalIdx] = newItem;
+        } else {
+          items.unshift(newItem);
+        }
+        persistSiteConfig({ news: items, newsItems: items }, "Circulars");
         renderAdminNews();
+        updateAdminTabBadges();
         notify("✓ Circular saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       } else if (activeModalType === "highlight") {
         const items = getAdminHighlights();
+        const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
         const newItem = {
+          ...(prevItem || {}),
           caption: document.getElementById("mHlCaption").value.trim(),
           event: document.getElementById("mHlEvent").value.trim(),
           trophy: document.getElementById("mHlTrophy").value.trim() || "🏆",
@@ -3437,17 +3547,23 @@ document.addEventListener("DOMContentLoaded", () => {
           body: document.getElementById("mHlBody").value.trim(),
           archived: document.getElementById("mHlArchived").checked
         };
-        if (activeModalIdx !== null) items[activeModalIdx] = newItem;
-        else items.unshift(newItem);
-        const hlStr = JSON.stringify(items);
-        localStorage.setItem("RSAM_ADMIN_HIGHLIGHTS", hlStr);
-        updateSessionBaselineKey("highlights", hlStr);
+        if (prevItem) {
+          const oldKey = getSiteConfigItemKey("highlights", prevItem);
+          const newKey = getSiteConfigItemKey("highlights", newItem);
+          if (oldKey && oldKey !== newKey) recordExplicitRemoval("highlights", prevItem);
+          items[activeModalIdx] = newItem;
+        } else {
+          items.unshift(newItem);
+        }
         persistSiteConfig({ highlights: items }, "Highlights");
         renderAdminHighlights();
+        updateAdminTabBadges();
         notify("✓ Highlight saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       } else if (activeModalType === "official") {
         const items = getAdminOfficials();
+        const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
         const newItem = {
+          ...(prevItem || {}),
           name: document.getElementById("mOffName").value.trim(),
           designation: document.getElementById("mOffDesig").value.trim(),
           designationClass: document.getElementById("mOffClass").value,
@@ -3455,13 +3571,17 @@ document.addEventListener("DOMContentLoaded", () => {
           photo: document.getElementById("mOffPhoto").value.trim(),
           category: document.getElementById("mOffCategory").value
         };
-        if (activeModalIdx !== null) items[activeModalIdx] = newItem;
-        else items.push(newItem);
-        const offStr = JSON.stringify(items);
-        localStorage.setItem("RSAM_ADMIN_OFFICIALS", offStr);
-        updateSessionBaselineKey("officials", offStr);
+        if (prevItem) {
+          const oldKey = getSiteConfigItemKey("officials", prevItem);
+          const newKey = getSiteConfigItemKey("officials", newItem);
+          if (oldKey && oldKey !== newKey) recordExplicitRemoval("officials", prevItem);
+          items[activeModalIdx] = newItem;
+        } else {
+          items.push(newItem);
+        }
         persistSiteConfig({ officials: items }, "Officials");
         renderAdminOfficials();
+        updateAdminTabBadges();
         notify("✓ Official saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       } else if (activeModalType === "skinsuit") {
         const skinsuitConfig = {
@@ -3479,28 +3599,36 @@ document.addEventListener("DOMContentLoaded", () => {
           window.renderCertificate();
         }
         notify("✓ Official Skinsuit design saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
-      }
- else if (activeModalType === "galleryFolder") {
+      } else if (activeModalType === "galleryFolder") {
         const folders = getAdminGalleryFolders();
+        const prevFolder = (activeModalIdx !== null && folders[activeModalIdx]) ? folders[activeModalIdx] : null;
         const customFolderId = document.getElementById("mGalFolderId") ? document.getElementById("mGalFolderId").value.trim() : "";
-        const folderPath = customFolderId || ((activeModalIdx !== null && folders[activeModalIdx]) ? folders[activeModalIdx].folderId : "folder_" + Date.now());
+        const basePath = (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.gallery && window.LIVE_SITE_CONFIG.gallery.cloudinaryBasePath) || "rsam_website/events";
+        const folderPath = customFolderId || (prevFolder ? prevFolder.folderId : "folder_" + Date.now());
         const updatedFolder = {
+          ...(prevFolder || {}),
           folderId: folderPath,
-          cloudinarySubfolder: folderPath,
+          cloudinarySubfolder: folderPath.includes("/") ? folderPath : `${basePath}/${folderPath}`,
           title: document.getElementById("mGalTitle").value.trim(),
           category: document.getElementById("mGalCat").value.trim(),
           date: document.getElementById("mGalDate").value.trim(),
           location: document.getElementById("mGalLoc").value.trim(),
-          description: document.getElementById("mGalDesc").value.trim()
+          description: document.getElementById("mGalDesc").value.trim(),
+          enabled: prevFolder ? (prevFolder.enabled !== false) : true,
+          displayOrder: prevFolder ? (prevFolder.displayOrder || (activeModalIdx + 1)) : 1
         };
-        if (activeModalIdx !== null && folders[activeModalIdx]) {
+        if (prevFolder) {
+          const oldKey = getSiteConfigItemKey("gallery", prevFolder);
+          const newKey = getSiteConfigItemKey("gallery", updatedFolder);
+          if (oldKey && oldKey !== newKey) recordExplicitRemoval("gallery", prevFolder);
           folders[activeModalIdx] = updatedFolder;
         } else {
           folders.unshift(updatedFolder);
         }
+        folders.forEach((f, i) => { f.displayOrder = i + 1; });
         persistAdminGalleryFolders(folders);
-        persistSiteConfig({ gallery: { folders } }, "Gallery");
         renderAdminGalleryFolders();
+        updateAdminTabBadges();
         notify("✓ Photo Gallery Folder saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       }
 
@@ -3541,7 +3669,8 @@ document.addEventListener("DOMContentLoaded", () => {
         news: localStorage.getItem("RSAM_ADMIN_NEWS"),
         highlights: localStorage.getItem("RSAM_ADMIN_HIGHLIGHTS"),
         officials: localStorage.getItem("RSAM_ADMIN_OFFICIALS"),
-        skinsuit: localStorage.getItem("RSAM_ADMIN_SKINSUIT")
+        skinsuit: localStorage.getItem("RSAM_ADMIN_SKINSUIT"),
+        galleryFolders: localStorage.getItem("RSAM_ADMIN_GALLERY_FOLDERS")
       };
     }
   }
@@ -3551,31 +3680,49 @@ document.addEventListener("DOMContentLoaded", () => {
     sessionBaseline[key] = value;
   }
 
+  function revertToSessionBaseline() {
+    if (!sessionBaseline) snapshotSessionBaseline();
+    const keys = [
+      { prop: 'events', ls: 'RSAM_ADMIN_EVENTS' },
+      { prop: 'event', ls: 'RSAM_ADMIN_EVENT' },
+      { prop: 'news', ls: 'RSAM_ADMIN_NEWS' },
+      { prop: 'highlights', ls: 'RSAM_ADMIN_HIGHLIGHTS' },
+      { prop: 'officials', ls: 'RSAM_ADMIN_OFFICIALS' },
+      { prop: 'skinsuit', ls: 'RSAM_ADMIN_SKINSUIT' },
+      { prop: 'galleryFolders', ls: 'RSAM_ADMIN_GALLERY_FOLDERS' }
+    ];
+    keys.forEach(k => {
+      if (sessionBaseline[k.prop] !== null && sessionBaseline[k.prop] !== undefined) {
+        localStorage.setItem(k.ls, sessionBaseline[k.prop]);
+      } else {
+        localStorage.removeItem(k.ls);
+      }
+    });
+    resetExplicitRemovals();
+    unsavedTabsSet.clear();
+    hasUnsavedEdits = false;
+    const batchBar = document.getElementById("adminBatchBar");
+    if (batchBar) {
+      batchBar.hidden = true;
+      batchBar.style.display = "none";
+    }
+  }
+
   // Take initial snapshot on dashboard init
   const origInitDashboard = typeof initDashboard === 'function' ? initDashboard : null;
 
   const resetDefaultsBtn = document.getElementById("resetDefaultsBtn");
   if (resetDefaultsBtn) {
-    resetDefaultsBtn.addEventListener("click", () => {
-      if (confirm("Revert unsaved changes back to session baseline? Saved items will remain intact.")) {
-        if (!sessionBaseline) snapshotSessionBaseline();
-        const keys = [
-          { prop: 'events', ls: 'RSAM_ADMIN_EVENTS' },
-          { prop: 'event', ls: 'RSAM_ADMIN_EVENT' },
-          { prop: 'news', ls: 'RSAM_ADMIN_NEWS' },
-          { prop: 'highlights', ls: 'RSAM_ADMIN_HIGHLIGHTS' },
-          { prop: 'officials', ls: 'RSAM_ADMIN_OFFICIALS' },
-          { prop: 'skinsuit', ls: 'RSAM_ADMIN_SKINSUIT' }
-        ];
-        keys.forEach(k => {
-          if (sessionBaseline[k.prop] !== null && sessionBaseline[k.prop] !== undefined) {
-            localStorage.setItem(k.ls, sessionBaseline[k.prop]);
-          } else {
-            localStorage.removeItem(k.ls);
-          }
-        });
-        initDashboard();
-        notify("✓ Session changes reverted to session baseline.");
+    resetDefaultsBtn.addEventListener("click", async () => {
+      if (confirm("Revert unsaved changes back to live published state? Saved items will remain intact.")) {
+        revertToSessionBaseline();
+        await initDashboard();
+        renderAdminEvents();
+        renderAdminNews();
+        renderAdminHighlights();
+        renderAdminOfficials();
+        renderAdminGalleryFolders();
+        notify("✓ Session changes reverted to live published state.");
       }
     });
   }
@@ -3590,32 +3737,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const batchDiscardBtn = document.getElementById("batchDiscardBtn");
   if (batchDiscardBtn) {
-    batchDiscardBtn.addEventListener("click", () => {
+    batchDiscardBtn.addEventListener("click", async () => {
       if (confirm("Discard all pending unsaved edits in this session? Your saved dashboard state will be restored.")) {
-        if (!sessionBaseline) snapshotSessionBaseline();
-        const keys = [
-          { prop: 'events', ls: 'RSAM_ADMIN_EVENTS' },
-          { prop: 'event', ls: 'RSAM_ADMIN_EVENT' },
-          { prop: 'news', ls: 'RSAM_ADMIN_NEWS' },
-          { prop: 'highlights', ls: 'RSAM_ADMIN_HIGHLIGHTS' },
-          { prop: 'officials', ls: 'RSAM_ADMIN_OFFICIALS' },
-          { prop: 'skinsuit', ls: 'RSAM_ADMIN_SKINSUIT' }
-        ];
-        keys.forEach(k => {
-          if (sessionBaseline[k.prop] !== null && sessionBaseline[k.prop] !== undefined) {
-            localStorage.setItem(k.ls, sessionBaseline[k.prop]);
-          } else {
-            localStorage.removeItem(k.ls);
-          }
-        });
-        unsavedTabsSet.clear();
-        hasUnsavedEdits = false;
-        const batchBar = document.getElementById("adminBatchBar");
-        if (batchBar) {
-          batchBar.hidden = true;
-          batchBar.style.display = "none";
-        }
-        initDashboard();
+        revertToSessionBaseline();
+        await initDashboard();
+        renderAdminEvents();
+        renderAdminNews();
+        renderAdminHighlights();
+        renderAdminOfficials();
+        renderAdminGalleryFolders();
         notify("✓ Pending session drafts discarded.");
       }
     });
