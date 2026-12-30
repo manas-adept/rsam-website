@@ -205,6 +205,15 @@
   ],
   "highlights": [
     {
+      "caption": "UP State Selections 2026",
+      "event": "12th UPRSA State Championship 2026",
+      "trophy": "🏆",
+      "date": "2026-10-26",
+      "images": [],
+      "body": "Skaters selected to represent Moradabad at the 12th UPRSA State Championship held at Devaswom Skating Track, Noida from October 20-25, 2026.",
+      "archived": false
+    },
+    {
       "wide": true,
       "date": "2026-05-10",
       "images": [
@@ -291,15 +300,6 @@
       "date": "2026-10-26",
       "images": [],
       "body": "Moradabad skaters won 9 medals (8 Silver, 1 Bronze) at the 12th UPRSA State Championship 2026 in Noida—led by Kanak Singh (3 Silver, selected for the 64th Nationals in Bengaluru), Atheera Chaudhary (2 Silver), Sanvi Singh (2 Silver), Alankrit Gupta (1 Silver), and Advika Bharadwaj (1 Bronze).",
-      "archived": false
-    },
-    {
-      "caption": "UP State Selections 2026",
-      "event": "12th UPRSA State Championship 2026",
-      "trophy": "🏆",
-      "date": "2026-05-12",
-      "images": [],
-      "body": "Skaters selected to represent Moradabad at the 12th UPRSA State Championship held at Devaswom Skating Track, Noida from October 20-25, 2026.",
       "archived": false
     }
   ],
@@ -495,5 +495,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T10:40:12.927Z"
+  "lastUpdated": "2026-12-30T10:41:01.772Z"
 }
