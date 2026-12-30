@@ -674,6 +674,61 @@ function renderNews() {
 
   const NEWS_LIMIT = 5;
 
+  function formatNewsBody(text) {
+    if (!text) return '';
+    const lines = String(text).replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let para = [];
+    let tableRows = [];
+
+    const flushPara = () => {
+      if (para.length) {
+        out.push(`<p>${para.map(l => escapeHTML(l)).join('<br>')}</p>`);
+        para = [];
+      }
+    };
+
+    const flushTable = () => {
+      if (!tableRows.length) return;
+      const colCount = Math.max(...tableRows.map(r => r.length));
+      const padRow = (row) => {
+        const padded = row.slice(0, colCount);
+        while (padded.length < colCount) padded.push('');
+        return padded;
+      };
+      const [header, ...rows] = tableRows;
+      const thead = `<thead><tr>${padRow(header).map(c => `<th>${escapeHTML(c.trim())}</th>`).join('')}</tr></thead>`;
+      const tbody = rows.length
+        ? `<tbody>${rows.map(r => `<tr>${padRow(r).map(c => `<td>${escapeHTML(c.trim())}</td>`).join('')}</tr>`).join('')}</tbody>`
+        : '';
+      out.push(`<div class="news-table-wrap"><table class="news-table">${thead}${tbody}</table></div>`);
+      tableRows = [];
+    };
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushTable();
+        flushPara();
+      } else if (line.includes('\t')) {
+        const cells = line.split('\t');
+        if (cells.length >= 2) {
+          flushPara();
+          tableRows.push(cells);
+        } else {
+          flushTable();
+          para.push(trimmed);
+        }
+      } else {
+        flushTable();
+        para.push(trimmed);
+      }
+    }
+    flushTable();
+    flushPara();
+    return out.join('');
+  }
+
   function newsItemHTML(item) {
     return `
     <div class="news-item fade-in">
@@ -682,7 +737,7 @@ function renderNews() {
         <span class="news-item-tag ${item.tag}">${item.tag.charAt(0).toUpperCase() + item.tag.slice(1)}</span>
         <h4>${item.title}</h4>
         <p class="news-item-date">${item.date}${item.location ? " · " + item.location : ""}</p>
-        <p>${item.body}</p>
+        <div class="news-item-content">${formatNewsBody(item.body)}</div>
         <!-- details link hidden until content is ready
         <a href="${item.linkHref}">${item.linkText} →</a>
         -->
