@@ -1048,6 +1048,9 @@ document.addEventListener("DOMContentLoaded", () => {
         ? `<span class="badge-status" style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#fbbf24;">📦 Archived</span>`
         : `<span class="badge-status status-live">🟢 Active</span>`;
       const imgCount = (item.images && item.images.length) ? item.images.length : (item.image ? 1 : 0);
+      const layoutBadge = item.wide
+        ? `<span style="font-size:0.78rem; color:#60a5fa; background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.3); padding:0.18rem 0.55rem; border-radius:4px;">↔ Wide</span>`
+        : `<span style="font-size:0.78rem; color:#9ca3af; background:rgba(255,255,255,0.06); padding:0.18rem 0.55rem; border-radius:4px;">Standard</span>`;
 
       return `
         <div class="admin-item-card">
@@ -1055,6 +1058,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
               <span class="admin-item-title" style="margin:0;">"${item.caption}"</span>
               ${statusBadge}
+              ${layoutBadge}
               <span style="font-size:0.8rem; color:#9ca3af; background:rgba(255,255,255,0.06); padding:0.2rem 0.6rem; border-radius:4px;">📷 ${imgCount} Photos</span>
             </div>
             <div class="admin-item-sub">Event: ${item.event} · Date: ${item.date || 'Championship'}</div>
@@ -3327,6 +3331,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         <div class="form-group"><label>Description</label><textarea id="mHlBody" rows="3" required></textarea></div>
         <div class="form-group">
+          <label for="mHlLayout">Card Layout</label>
+          <select id="mHlLayout">
+            <option value="standard" selected>Standard Card (Default)</option>
+            <option value="wide">Wide Card (highlight-card--wide)</option>
+          </select>
+          <div style="font-size:0.78rem; color:#9ca3af; margin-top:0.35rem;">Wide layout spans wider on the Highlights grid for active (non-archived) cards.</div>
+        </div>
+        <div class="form-group">
           <label style="display:flex; align-items:center; gap:0.5rem; color:#fff; cursor:pointer;">
             <input type="checkbox" id="mHlArchived" />
             <span>Mark as Archived Highlight (Moves to Older Highlights Archive)</span>
@@ -3368,6 +3380,14 @@ document.addEventListener("DOMContentLoaded", () => {
       </div>
 
       <div class="form-group"><label>Description</label><textarea id="mHlBody" rows="3" required>${escapeAttr(item.body)}</textarea></div>
+      <div class="form-group">
+        <label for="mHlLayout">Card Layout</label>
+        <select id="mHlLayout">
+          <option value="standard" ${!item.wide ? 'selected' : ''}>Standard Card (Default)</option>
+          <option value="wide" ${item.wide ? 'selected' : ''}>Wide Card (highlight-card--wide)</option>
+        </select>
+        <div style="font-size:0.78rem; color:#9ca3af; margin-top:0.35rem;">Wide layout spans wider on the Highlights grid for active (non-archived) cards.</div>
+      </div>
       <div class="form-group">
         <label style="display:flex; align-items:center; gap:0.5rem; color:#fff; cursor:pointer;">
           <input type="checkbox" id="mHlArchived" ${item.archived ? 'checked' : ''} />
@@ -3681,6 +3701,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         const items = getAdminHighlights();
         const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
+        const layoutEl = document.getElementById("mHlLayout");
         const newItem = {
           ...(prevItem || {}),
           caption: document.getElementById("mHlCaption").value.trim(),
@@ -3689,6 +3710,7 @@ document.addEventListener("DOMContentLoaded", () => {
           date: document.getElementById("mHlDate").value.trim(),
           images: [...currentHlPhotos],
           body: document.getElementById("mHlBody").value.trim(),
+          wide: layoutEl ? layoutEl.value === "wide" : false,
           archived: document.getElementById("mHlArchived").checked
         };
         if (prevItem) {
