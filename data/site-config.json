@@ -405,6 +405,17 @@
     "autoOptimizeAfterDays": 7,
     "folders": [
       {
+        "folderId": "12th_state_championship_devaswom_2026",
+        "cloudinarySubfolder": "12th_state_championship_devaswom_2026",
+        "title": "12th State Championship 2026",
+        "category": "State Championship",
+        "date": "October 22-25, 2026",
+        "location": "Devaswom Skating Track, Noida",
+        "description": "",
+        "enabled": true,
+        "displayOrder": 1
+      },
+      {
         "folderId": "4th_district_cum_trial_2026",
         "cloudinarySubfolder": "4th_district_cum_trial_2026",
         "title": "4th District Championship / Trial",
@@ -413,7 +424,7 @@
         "location": "Springfields School, New Moradabad",
         "description": "",
         "enabled": true,
-        "displayOrder": 1
+        "displayOrder": 2
       },
       {
         "folderId": "lko_uprsa_7th_2026",
@@ -435,7 +446,7 @@
         "location": "DMR Hospital, Moradabad",
         "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
         "enabled": true,
-        "displayOrder": 3
+        "displayOrder": 4
       },
       {
         "folderId": "felicitaion_ceremony_dmr_2026",
@@ -450,5 +461,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T09:16:21.444Z"
+  "lastUpdated": "2026-12-30T09:17:28.251Z"
 }
