@@ -203,6 +203,7 @@ function initInteractions() {
 
     function goTo(idx) {
       cur = (idx + slides.length) % slides.length;
+      el.dataset.currentSlide = cur;
       track.style.transform = `translateX(-${cur * 100}%)`;
       dots.forEach((d, i) => d.classList.toggle('active', i === cur));
       if (counter) counter.textContent = `${cur + 1} / ${slides.length}`;
@@ -661,7 +662,274 @@ document.addEventListener('click', (e) => {
     }
     return;
   }
+
+  // 6. Hall of Highlights Card Click -> Open Detail Dialog (clicking card image directly opens big view)
+  const hlCard = e.target.closest('.highlight-card[data-hl-idx]');
+  if (hlCard && !e.target.closest('.hl-arrow') && !e.target.closest('.hl-dot')) {
+    const hlIdx = parseInt(hlCard.dataset.hlIdx, 10);
+    const clickedImgWrap = Boolean(e.target.closest('.hl-img-wrap'));
+    const carousel = hlCard.querySelector('.hl-carousel');
+    const slideIdx = carousel ? parseInt(carousel.dataset.currentSlide || '0', 10) : 0;
+    if (Number.isFinite(hlIdx) && typeof window.openHighlightDialog === 'function') {
+      e.preventDefault();
+      window.openHighlightDialog(hlIdx, { startImgIdx: Number.isFinite(slideIdx) ? slideIdx : 0, expanded: clickedImgWrap });
+    }
+  }
 });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    const hlCard = e.target.closest && e.target.closest('.highlight-card[data-hl-idx]');
+    if (hlCard && e.target === hlCard) {
+      e.preventDefault();
+      const hlIdx = parseInt(hlCard.dataset.hlIdx, 10);
+      if (Number.isFinite(hlIdx) && typeof window.openHighlightDialog === 'function') {
+        window.openHighlightDialog(hlIdx, { startImgIdx: 0, expanded: false });
+      }
+    }
+  }
+});
+
+/* ── Highlight Detail Native <dialog> Controller ───── */
+let hlDialogState = {
+  item: null,
+  imgIdx: 0,
+  expanded: false,
+  bound: false
+};
+
+let supportsDisplayTransitionCache;
+function canTransitionDisplay() {
+  if (supportsDisplayTransitionCache !== undefined) return supportsDisplayTransitionCache;
+  if (!window.CSS || !window.CSS.supports || !window.CSS.supports('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransitionCache = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransitionCache;
+}
+
+function supportsTopLayerExit() {
+  return Boolean(window.CSS && window.CSS.supports && window.CSS.supports('overlay', 'auto') && canTransitionDisplay());
+}
+
+async function closeTopLayerDialog(dialog) {
+  if (!dialog || !dialog.open) return;
+  if (!supportsTopLayerExit()) {
+    dialog.setAttribute('data-closing', '');
+    const animations = dialog.getAnimations ? dialog.getAnimations({ subtree: true }) : [];
+    if (animations.length > 0) {
+      await Promise.race([
+        Promise.allSettled(animations.map((a) => a.finished)),
+        new Promise((r) => setTimeout(r, 400))
+      ]);
+    }
+    if (!dialog.hasAttribute('data-closing')) return;
+    dialog.removeAttribute('data-closing');
+  }
+  dialog.close();
+}
+
+function updateHlDialogExpandUI() {
+  const dlg = document.getElementById('hlDetailDialog');
+  const expandBtn = document.getElementById('hlDialogExpandBtn');
+  const zoomHint = document.getElementById('hlDialogZoomHint');
+  if (!dlg) return;
+
+  dlg.classList.toggle('hl-dialog--expanded', hlDialogState.expanded);
+  if (expandBtn) {
+    expandBtn.setAttribute('aria-label', hlDialogState.expanded ? 'Back to card view' : 'Expand image');
+    expandBtn.innerHTML = hlDialogState.expanded
+      ? '<i class="fa-solid fa-down-left-and-up-right-to-center"></i><span>Card View</span>'
+      : '<i class="fa-solid fa-up-right-and-down-left-from-center"></i><span>Expand Image</span>';
+  }
+  if (zoomHint) {
+    zoomHint.innerHTML = hlDialogState.expanded
+      ? '<i class="fa-solid fa-magnifying-glass-minus"></i> Click image to shrink'
+      : '<i class="fa-solid fa-magnifying-glass-plus"></i> Click image to view big';
+  }
+}
+
+function renderHlDialogMedia() {
+  const item = hlDialogState.item;
+  if (!item) return;
+  const imgs = Array.isArray(item.images) ? item.images : [];
+  const imgEl = document.getElementById('hlDialogImg');
+  const placeholderEl = document.getElementById('hlDialogPlaceholder');
+  const placeholderTrophy = document.getElementById('hlDialogPlaceholderTrophy');
+  const prevBtn = document.getElementById('hlDialogPrev');
+  const nextBtn = document.getElementById('hlDialogNext');
+  const counterEl = document.getElementById('hlDialogCounter');
+  const thumbsEl = document.getElementById('hlDialogThumbs');
+  const expandBtn = document.getElementById('hlDialogExpandBtn');
+  const zoomHint = document.getElementById('hlDialogZoomHint');
+
+  if (imgs.length === 0) {
+    if (imgEl) { imgEl.hidden = true; imgEl.removeAttribute('src'); }
+    if (placeholderEl) placeholderEl.hidden = false;
+    if (placeholderTrophy) placeholderTrophy.textContent = item.trophy || '🏆';
+    if (prevBtn) prevBtn.hidden = true;
+    if (nextBtn) nextBtn.hidden = true;
+    if (counterEl) counterEl.hidden = true;
+    if (expandBtn) expandBtn.hidden = true;
+    if (zoomHint) zoomHint.hidden = true;
+    if (thumbsEl) thumbsEl.innerHTML = '';
+    return;
+  }
+
+  hlDialogState.imgIdx = (hlDialogState.imgIdx + imgs.length) % imgs.length;
+  const current = imgs[hlDialogState.imgIdx];
+
+  if (placeholderEl) placeholderEl.hidden = true;
+  if (imgEl) {
+    imgEl.hidden = false;
+    imgEl.src = current.src || '';
+    imgEl.alt = `${item.event || item.caption || 'Highlight'} photo ${hlDialogState.imgIdx + 1}`;
+  }
+  const hasMultiple = imgs.length > 1;
+  if (prevBtn) prevBtn.hidden = !hasMultiple;
+  if (nextBtn) nextBtn.hidden = !hasMultiple;
+  if (counterEl) {
+    counterEl.hidden = !hasMultiple;
+    counterEl.textContent = `${hlDialogState.imgIdx + 1} / ${imgs.length}`;
+  }
+  if (expandBtn) expandBtn.hidden = false;
+  if (zoomHint) zoomHint.hidden = false;
+
+  if (thumbsEl) {
+    thumbsEl.innerHTML = hasMultiple
+      ? imgs.map((img, i) => `
+          <button type="button" class="hl-dialog-thumb${i === hlDialogState.imgIdx ? ' active' : ''}" data-thumb-idx="${i}" aria-label="Show image ${i + 1}">
+            <img src="${img.src}" alt="" loading="lazy" />
+          </button>
+        `).join('')
+      : '';
+  }
+}
+
+function bindHighlightDialogOnce(dlg) {
+  if (!dlg || dlg.dataset.hlBound === 'true') return;
+  dlg.dataset.hlBound = 'true';
+
+  const closeBtn = document.getElementById('hlDialogCloseBtn');
+  const expandBtn = document.getElementById('hlDialogExpandBtn');
+  const imgEl = document.getElementById('hlDialogImg');
+  const prevBtn = document.getElementById('hlDialogPrev');
+  const nextBtn = document.getElementById('hlDialogNext');
+  const thumbsEl = document.getElementById('hlDialogThumbs');
+
+  if (closeBtn) closeBtn.addEventListener('click', () => closeTopLayerDialog(dlg));
+  if (expandBtn) expandBtn.addEventListener('click', () => {
+    hlDialogState.expanded = !hlDialogState.expanded;
+    updateHlDialogExpandUI();
+  });
+  if (imgEl) imgEl.addEventListener('click', () => {
+    if (!hlDialogState.item || !hlDialogState.item.images || !hlDialogState.item.images.length) return;
+    hlDialogState.expanded = !hlDialogState.expanded;
+    updateHlDialogExpandUI();
+  });
+  if (prevBtn) prevBtn.addEventListener('click', () => {
+    hlDialogState.imgIdx--;
+    renderHlDialogMedia();
+  });
+  if (nextBtn) nextBtn.addEventListener('click', () => {
+    hlDialogState.imgIdx++;
+    renderHlDialogMedia();
+  });
+  if (thumbsEl) thumbsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('.hl-dialog-thumb');
+    if (!btn) return;
+    const idx = parseInt(btn.dataset.thumbIdx, 10);
+    if (Number.isFinite(idx)) {
+      hlDialogState.imgIdx = idx;
+      renderHlDialogMedia();
+    }
+  });
+
+  // Animate native Esc / closedby dismiss
+  dlg.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeTopLayerDialog(dlg);
+  });
+
+  dlg.addEventListener('close', () => {
+    dlg.removeAttribute('data-closing');
+    dlg.returnValue = '';
+    hlDialogState.expanded = false;
+    updateHlDialogExpandUI();
+  });
+
+  // Light-dismiss fallback for browsers without closedby (Safari)
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    let pressedOutside = false;
+    const isOutside = (ev) => {
+      const r = dlg.getBoundingClientRect();
+      return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    };
+    dlg.addEventListener('pointerdown', (ev) => { pressedOutside = isOutside(ev); });
+    dlg.addEventListener('pointerup', (ev) => { if (pressedOutside && isOutside(ev)) closeTopLayerDialog(dlg); });
+  }
+
+  // Left/Right arrow keyboard navigation inside the dialog
+  dlg.addEventListener('keydown', (ev) => {
+    if (!hlDialogState.item || !hlDialogState.item.images || hlDialogState.item.images.length <= 1) return;
+    if (ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      hlDialogState.imgIdx--;
+      renderHlDialogMedia();
+    } else if (ev.key === 'ArrowRight') {
+      ev.preventDefault();
+      hlDialogState.imgIdx++;
+      renderHlDialogMedia();
+    }
+  });
+}
+
+window.openHighlightDialog = function(hlIdx, opts = {}) {
+  const list = window.HIGHLIGHTS_RENDER_LIST || [];
+  const item = list[hlIdx];
+  const dlg = document.getElementById('hlDetailDialog');
+  if (!item || !dlg) return;
+
+  bindHighlightDialogOnce(dlg);
+
+  hlDialogState.item = item;
+  hlDialogState.imgIdx = opts.startImgIdx || 0;
+  hlDialogState.expanded = Boolean(opts.expanded && item.images && item.images.length > 0);
+
+  const trophyEl = document.getElementById('hlDialogTrophy');
+  const eventEl = document.getElementById('hlDialogEvent');
+  const dateEl = document.getElementById('hlDialogDate');
+  const titleEl = document.getElementById('hlDialogTitle');
+  const bodyEl = document.getElementById('hlDialogBody');
+
+  if (trophyEl) trophyEl.textContent = item.trophy || '🏆';
+  if (eventEl) eventEl.textContent = item.event || '';
+  if (dateEl) {
+    dateEl.textContent = item.date || '';
+    dateEl.hidden = !item.date;
+  }
+  if (titleEl) titleEl.textContent = item.caption ? `"${item.caption}"` : (item.event || 'Highlight');
+  if (bodyEl) {
+    const paragraphs = String(item.body || '').replace(/\r\n/g, '\n').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+    bodyEl.innerHTML = paragraphs.length
+      ? paragraphs.map(p => `<p>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`).join('')
+      : '';
+  }
+
+  renderHlDialogMedia();
+  updateHlDialogExpandUI();
+
+  if (!dlg.open) {
+    dlg.removeAttribute('data-closing');
+    dlg.showModal();
+  }
+};
 
 /* Run after render.js has finished building the DOM (async fetch) */
 document.addEventListener('rsam:ready', () => {

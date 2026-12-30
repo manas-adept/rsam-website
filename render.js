@@ -799,6 +799,7 @@ function renderHighlights() {
   const HL_LIMIT = 5;
 
   let hlCarouselIdx = 0;
+  const hlRenderList = [];
 
   function hlCardHTML(h, forceNarrow = false) {
     /* normalise: support both `image` (string) and `images` (array of strings or objects) */
@@ -807,26 +808,35 @@ function renderHighlights() {
     const imgs = rawImgs.map(normaliseImg);
     const wide = h.wide && !forceNarrow;
     const id   = `hlc-${hlCarouselIdx++}`;
+    const listIdx = hlRenderList.length;
+    hlRenderList.push({
+      caption: h.caption || '',
+      event: h.event || '',
+      date: h.date || '',
+      trophy: h.trophy || '🏆',
+      body: h.body || '',
+      images: imgs
+    });
 
     let imgSection;
     if (imgs.length === 0) {
       imgSection = placeholderImg();
     } else if (imgs.length === 1) {
-      imgSection = `<img src="${imgs[0].src}" alt="${h.event}" class="hl-img" loading="lazy" decoding="async" style="${imgStyle(imgs[0])}"/>`;
+      imgSection = `<img src="${imgs[0].src}" alt="${escapeHTML(h.event)}" class="hl-img" loading="lazy" decoding="async" style="${imgStyle(imgs[0])}"/>`;
     } else {
       const slides = imgs.map(img =>
-        `<div class="hl-slide"><img src="${img.src}" alt="${h.event}" class="hl-img" loading="lazy" decoding="async" style="${imgStyle(img)}"/></div>`
+        `<div class="hl-slide"><img src="${img.src}" alt="${escapeHTML(h.event)}" class="hl-img" loading="lazy" decoding="async" style="${imgStyle(img)}"/></div>`
       ).join("");
       const dots = imgs.map((_, i) =>
-        `<button class="hl-dot${i === 0 ? ' active' : ''}" data-idx="${i}"></button>`
+        `<button type="button" class="hl-dot${i === 0 ? ' active' : ''}" data-idx="${i}" aria-label="Image ${i + 1}"></button>`
       ).join("");
       imgSection = `
         <div class="hl-carousel" id="${id}">
           <div class="hl-track">${slides}</div>
-          <button class="hl-arrow hl-arrow--prev" aria-label="Previous">
+          <button type="button" class="hl-arrow hl-arrow--prev" aria-label="Previous">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
           </button>
-          <button class="hl-arrow hl-arrow--next" aria-label="Next">
+          <button type="button" class="hl-arrow hl-arrow--next" aria-label="Next">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
           <div class="hl-dots">${dots}</div>
@@ -835,10 +845,13 @@ function renderHighlights() {
     }
 
     return `
-      <div class="highlight-card fade-in${wide ? " highlight-card--wide" : ""}">
+      <div class="highlight-card fade-in${wide ? " highlight-card--wide" : ""}" data-hl-idx="${listIdx}" role="button" tabindex="0" aria-label="View details for ${escapeHTML(h.caption || h.event)}">
         <div class="hl-img-wrap">
           ${imgSection}
-          <div class="hl-overlay"><div class="hl-trophy">${h.trophy}</div></div>
+          <div class="hl-overlay">
+            <div class="hl-trophy">${h.trophy}</div>
+            <span class="hl-open-hint">View Details ↗</span>
+          </div>
         </div>
         <div class="hl-caption">
           ${h.date ? `<span class="hl-date">${h.date}</span>` : ""}
@@ -857,6 +870,8 @@ function renderHighlights() {
 
   const visibleCards  = visible.map(h => hlCardHTML(h)).join("");
   const archiveCards  = archived.map(h => hlCardHTML(h, true)).join("");
+
+  window.HIGHLIGHTS_RENDER_LIST = hlRenderList;
 
   const archivedHlHTML = archived.length ? `
     <div class="archive-toggle-wrap" style="margin-top:2rem;">
@@ -877,11 +892,60 @@ function renderHighlights() {
           <h2>Hall of <span class="accent">Highlights</span></h2>
           <p class="section-desc">Reliving the glory, grit, and greatness from our championships</p>
         </div>
-        <div class="highlights-grid cylinder-carousel">${visibleCards}</div>
+        <div class="highlights-grid">${visibleCards}</div>
         ${archivedHlHTML}
       </div>
     </section>
   `);
+
+  // Ensure a single native <dialog> element lives directly under document.body for top-layer presentation
+  if (!document.getElementById('hlDetailDialog')) {
+    const dlg = document.createElement('dialog');
+    dlg.id = 'hlDetailDialog';
+    dlg.className = 'hl-dialog';
+    dlg.setAttribute('closedby', 'any');
+    dlg.setAttribute('aria-labelledby', 'hlDialogTitle');
+    dlg.innerHTML = `
+      <div class="hl-dialog-shell">
+        <div class="hl-dialog-topbar">
+          <button type="button" class="hl-dialog-mode-btn" id="hlDialogExpandBtn" aria-label="Expand image">
+            <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+            <span>Expand Image</span>
+          </button>
+          <button type="button" class="hl-dialog-close" id="hlDialogCloseBtn" aria-label="Close highlight details" autofocus>&times;</button>
+        </div>
+        <div class="hl-dialog-layout">
+          <div class="hl-dialog-media">
+            <div class="hl-dialog-stage" id="hlDialogStage">
+              <img id="hlDialogImg" src="" alt="" />
+              <div class="hl-dialog-placeholder" id="hlDialogPlaceholder" hidden>
+                <span id="hlDialogPlaceholderTrophy">🏆</span>
+              </div>
+              <button type="button" class="hl-dialog-nav hl-dialog-nav--prev" id="hlDialogPrev" aria-label="Previous image">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="hl-dialog-nav hl-dialog-nav--next" id="hlDialogNext" aria-label="Next image">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+              <span class="hl-dialog-counter" id="hlDialogCounter">1 / 1</span>
+              <span class="hl-dialog-zoom-hint" id="hlDialogZoomHint"><i class="fa-solid fa-magnifying-glass-plus"></i> Click image to view big</span>
+            </div>
+            <div class="hl-dialog-thumbs" id="hlDialogThumbs"></div>
+          </div>
+          <div class="hl-dialog-info">
+            <div class="hl-dialog-meta">
+              <span class="hl-dialog-trophy" id="hlDialogTrophy">🏆</span>
+              <span class="hl-event-tag" id="hlDialogEvent"></span>
+              <span class="hl-date" id="hlDialogDate"></span>
+            </div>
+            <h1 class="hl-dialog-title" id="hlDialogTitle"></h1>
+            <div class="hl-dialog-body" id="hlDialogBody"></div>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(dlg);
+  }
 }
 
 /* ── Latest Video ─────────────────────────────────── */
