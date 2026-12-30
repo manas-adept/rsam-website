@@ -279,6 +279,9 @@ document.addEventListener("DOMContentLoaded", () => {
         case "tabOfficials":
           renderAdminOfficials();
           break;
+        case "tabDownloads":
+          renderAdminDownloads();
+          break;
         default:
           break;
       }
@@ -424,6 +427,11 @@ document.addEventListener("DOMContentLoaded", () => {
       const d = String(item.designation || "").trim().toLowerCase();
       return (n || d) ? `off:${n}|${d}` : "";
     }
+    if (section === "downloads") {
+      const t = String(item.title || "").trim().toLowerCase();
+      const u = String(item.url || "").trim().toLowerCase();
+      return (t || u) ? `dl:${t}|${u}` : "";
+    }
     return "";
   }
 
@@ -432,6 +440,7 @@ document.addEventListener("DOMContentLoaded", () => {
     news: new Set(),
     highlights: new Set(),
     officials: new Set(),
+    downloads: new Set(),
     gallery: new Set()
   };
 
@@ -479,6 +488,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (newsArr) safeSetLocalStorage("RSAM_ADMIN_NEWS", JSON.stringify(newsArr));
     if (Array.isArray(cfg.highlights)) safeSetLocalStorage("RSAM_ADMIN_HIGHLIGHTS", JSON.stringify(cfg.highlights));
     if (Array.isArray(cfg.officials)) safeSetLocalStorage("RSAM_ADMIN_OFFICIALS", JSON.stringify(cfg.officials));
+    if (Array.isArray(cfg.downloads)) safeSetLocalStorage("RSAM_ADMIN_DOWNLOADS", JSON.stringify(cfg.downloads));
     if (cfg.gallery && Array.isArray(cfg.gallery.folders)) {
       safeSetLocalStorage("RSAM_ADMIN_GALLERY_FOLDERS", JSON.stringify(cfg.gallery.folders));
     }
@@ -617,6 +627,7 @@ document.addEventListener("DOMContentLoaded", () => {
           renderAdminNews();
           renderAdminHighlights();
           renderAdminOfficials();
+          renderAdminDownloads();
           renderAdminGalleryFolders();
           updateAdminTabBadges();
           if (data.githubSynced === false) {
@@ -653,6 +664,7 @@ document.addEventListener("DOMContentLoaded", () => {
       newsItems: newsList,
       highlights: getAdminHighlights(),
       officials: getAdminOfficials(),
+      downloads: getAdminDownloads(),
       skinsuit: (window.LIVE_SITE_CONFIG && window.LIVE_SITE_CONFIG.skinsuit) || {},
       gallery: {
         ...existingGal,
@@ -848,12 +860,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const bNews = document.getElementById("badgeNews");
     const bHl = document.getElementById("badgeHighlights");
     const bOff = document.getElementById("badgeOfficials");
+    const bDl = document.getElementById("badgeDownloads");
 
     if (bEv) bEv.textContent = getAdminEvents().length;
     if (bGal) bGal.textContent = getAdminGalleryFolders().length;
     if (bNews) bNews.textContent = getAdminNews().length;
     if (bHl) bHl.textContent = getAdminHighlights().length;
     if (bOff) bOff.textContent = getAdminOfficials().length;
+    if (bDl) bDl.textContent = getAdminDownloads().length;
   }
 
   // 7. Initialize Dashboard Renderers (Lazy Tabular Navigation)
@@ -2786,6 +2800,190 @@ document.addEventListener("DOMContentLoaded", () => {
     };
   }
 
+  // ── Downloads Manager (PDFs & Materials) ──
+  function getAdminDownloads() {
+    if (window.LIVE_SITE_CONFIG && Array.isArray(window.LIVE_SITE_CONFIG.downloads)) {
+      return window.LIVE_SITE_CONFIG.downloads;
+    }
+    const saved = localStorage.getItem("RSAM_ADMIN_DOWNLOADS");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    return [];
+  }
+
+  function formatBytesShort(bytes) {
+    const b = Number(bytes) || 0;
+    if (b <= 0) return "";
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function renderAdminDownloads() {
+    const items = getAdminDownloads();
+    const container = document.getElementById("downloadsAdminList");
+    if (!container) return;
+
+    if (!items.length) {
+      container.innerHTML = `<p style="color:#9ca3af; text-align:center; padding:1.5rem;">No documents uploaded yet. Click <strong>+ Add Document / PDF</strong> to add rules, entry forms, schedules, or results.</p>`;
+      return;
+    }
+
+    const activeCount = items.filter(d => !d.archived).length;
+    const archivedCount = items.filter(d => d.archived).length;
+
+    const summaryHTML = `
+      <div class="news-summary-bar" style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:0.7rem 1.2rem; margin-bottom:1.2rem; display:flex; gap:1.5rem; color:#d1d5db; font-size:0.92rem; align-items:center;">
+        <span>Published Documents: <strong style="color:#34d399; font-size:1rem;">${activeCount}</strong></span>
+        <span style="color:rgba(255,255,255,0.2);">|</span>
+        <span>Hidden / Archived: <strong style="color:#f59e0b; font-size:1rem;">${archivedCount}</strong></span>
+      </div>
+    `;
+
+    const cardsHTML = items.map((item, idx) => {
+      const isArchived = !!item.archived;
+      const statusBadge = isArchived
+        ? `<span class="badge-status" style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#fbbf24;">📦 Hidden</span>`
+        : `<span class="badge-status status-live">🟢 Published</span>`;
+      return `
+        <div class="admin-item-card">
+          <div class="admin-item-info">
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.4rem;">
+              <span class="admin-item-title" style="margin:0;">${escapeAttr(item.title || 'Document')}</span>
+              ${statusBadge}
+              <span style="font-size:0.75rem; color:#9ca3af; background:rgba(255,255,255,0.05); padding:2px 8px; border-radius:4px;">Order: #${idx + 1}</span>
+            </div>
+            <div class="admin-item-sub">📁 ${escapeAttr(item.category || 'General')} ${item.date ? '· 📅 ' + escapeAttr(item.date) : ''} ${item.size ? '· ' + escapeAttr(item.size) : ''}</div>
+            ${item.description ? `<div style="font-size:0.85rem; color:#d1d5db; margin-top:0.3rem;">${escapeAttr(item.description).slice(0, 120)}</div>` : ''}
+            <div style="font-size:0.78rem; color:#60a5fa; margin-top:0.3rem; word-break:break-all;">${escapeAttr(item.url || '')}</div>
+          </div>
+          <div class="admin-item-actions" style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button type="button" class="btn-item-up" onclick="moveDownloadItem(${idx}, -1)" title="Move Up" ${idx === 0 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} aria-label="Move Up"><i class="fa-solid fa-arrow-up"></i></button>
+            <button type="button" class="btn-item-down" onclick="moveDownloadItem(${idx}, 1)" title="Move Down" ${idx === items.length - 1 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''} aria-label="Move Down"><i class="fa-solid fa-arrow-down"></i></button>
+            <button type="button" class="btn-item-archive" onclick="toggleArchiveDownload(${idx})" title="${isArchived ? 'Publish Document' : 'Hide Document'}"><i class="fa-solid ${isArchived ? 'fa-rotate-left' : 'fa-box-archive'}"></i></button>
+            <button type="button" class="btn-item-edit" onclick="editDownloadItem(${idx})" title="Edit Document"><i class="fa-solid fa-pen-to-square"></i></button>
+            <button type="button" class="btn-item-delete" onclick="deleteDownloadItem(${idx})" title="Delete Document"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = summaryHTML + cardsHTML;
+  }
+
+  window.moveDownloadItem = async function(idx, direction) {
+    const items = getAdminDownloads();
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= items.length) return;
+    const temp = items[idx];
+    items[idx] = items[targetIdx];
+    items[targetIdx] = temp;
+    items.forEach((d, i) => { d.displayOrder = i + 1; });
+    await persistSiteConfig({ downloads: items }, "Downloads");
+    renderAdminDownloads();
+    notify(`✓ Moved document ${direction < 0 ? 'up' : 'down'} (Order #${targetIdx + 1}).`);
+  };
+
+  window.toggleArchiveDownload = async function(idx) {
+    const items = getAdminDownloads();
+    if (!items[idx]) return;
+    items[idx].archived = !items[idx].archived;
+    await persistSiteConfig({ downloads: items }, "Downloads");
+    renderAdminDownloads();
+    notify(items[idx].archived ? "📦 Document hidden from website." : "🟢 Document published on website!");
+  };
+
+  window.deleteDownloadItem = async function(idx) {
+    if (!confirm("Are you sure you want to delete this document?")) return;
+    const items = getAdminDownloads();
+    if (items[idx]) recordExplicitRemoval("downloads", items[idx]);
+    items.splice(idx, 1);
+    await persistSiteConfig({ downloads: items }, "Downloads");
+    renderAdminDownloads();
+    updateAdminTabBadges();
+    notify("✓ Document removed in draft. Click 'Publish & Save All Changes' to apply live.");
+  };
+
+  function bindDownloadUploadControls() {
+    const fileInput = document.getElementById("mDlFile");
+    const uploadBtn = document.getElementById("mDlUploadBtn");
+    const urlInput = document.getElementById("mDlUrl");
+    const sizeInput = document.getElementById("mDlSize");
+    if (fileInput && sizeInput) {
+      fileInput.onchange = () => {
+        if (fileInput.files && fileInput.files[0]) {
+          sizeInput.value = formatBytesShort(fileInput.files[0].size);
+        }
+      };
+    }
+    if (uploadBtn && fileInput && urlInput) {
+      uploadBtn.onclick = () => uploadToCloudinary(fileInput, urlInput, "rsam_website/downloads");
+    }
+  }
+
+  function renderDownloadModalFields(item = null) {
+    const d = item || {};
+    const cats = ["Circular", "Entry Form", "Rules & Syllabus", "Schedule", "Results", "General"];
+    const currentCat = d.category || "Circular";
+    const catOptions = cats.includes(currentCat)
+      ? cats.map(c => `<option value="${escapeAttr(c)}" ${c === currentCat ? 'selected' : ''}>${escapeAttr(c)}</option>`).join("")
+      : `<option value="${escapeAttr(currentCat)}" selected>${escapeAttr(currentCat)}</option>` + cats.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join("");
+
+    itemModalFields.innerHTML = `
+      <div class="form-group"><label>Document Title</label><input type="text" id="mDlTitle" value="${escapeAttr(d.title)}" required placeholder="e.g. 4th District Championship Rules PDF" /></div>
+      <div class="form-row">
+        <div class="form-group"><label>Category</label><select id="mDlCategory">${catOptions}</select></div>
+        <div class="form-group"><label>Date</label><input type="text" id="mDlDate" value="${escapeAttr(d.date)}" placeholder="e.g. Dec 2026" /></div>
+      </div>
+      <div class="form-group">
+        <label>Upload PDF / File to Cloudinary</label>
+        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+          <input type="file" id="mDlFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" style="flex:1;" />
+          <button type="button" class="btn-dash-action" id="mDlUploadBtn">Upload to Cloudinary</button>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="flex:2;"><label>Document URL (Direct PDF / Cloudinary / Drive link)</label><input type="url" id="mDlUrl" value="${escapeAttr(d.url)}" required placeholder="https://res.cloudinary.com/.../file.pdf" /></div>
+        <div class="form-group" style="flex:1;"><label>File Size (optional)</label><input type="text" id="mDlSize" value="${escapeAttr(d.size)}" placeholder="e.g. 1.2 MB" /></div>
+      </div>
+      <div class="form-group"><label>Description (optional)</label><textarea id="mDlDesc" rows="2" placeholder="Short note about what this document contains...">${escapeAttr(d.description)}</textarea></div>
+      <div class="form-group">
+        <label style="display:flex; align-items:center; gap:0.5rem; color:#fff; cursor:pointer;">
+          <input type="checkbox" id="mDlArchived" ${d.archived ? 'checked' : ''} />
+          <span>Hide from website (save as draft / archived)</span>
+        </label>
+      </div>
+    `;
+    bindDownloadUploadControls();
+  }
+
+  const addDownloadBtn = document.getElementById("addDownloadBtn");
+  if (addDownloadBtn) {
+    addDownloadBtn.addEventListener("click", () => {
+      activeModalType = "download";
+      activeModalIdx = null;
+      itemModalTitle.textContent = "Add Document / PDF";
+      renderDownloadModalFields(null);
+      itemModal.hidden = false;
+    });
+  }
+
+  window.editDownloadItem = function(idx) {
+    const items = getAdminDownloads();
+    const item = items[idx];
+    if (!item) return;
+    activeModalType = "download";
+    activeModalIdx = idx;
+    itemModalTitle.textContent = "Edit Document / PDF";
+    renderDownloadModalFields(item);
+    itemModal.hidden = false;
+  };
+
+  // Add Gallery Folder handler (keep existing below)
   const addGalleryBtn = document.getElementById("addGalleryFolderBtn");
   if (addGalleryBtn) {
     addGalleryBtn.onclick = () => {
@@ -3807,6 +4005,35 @@ document.addEventListener("DOMContentLoaded", () => {
           window.renderCertificate();
         }
         notify("✓ Official Skinsuit design saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
+      } else if (activeModalType === "download") {
+        const items = getAdminDownloads();
+        const prevItem = (activeModalIdx !== null && items[activeModalIdx]) ? items[activeModalIdx] : null;
+        const urlVal = document.getElementById("mDlUrl").value.trim();
+        const newItem = {
+          ...(prevItem || {}),
+          id: (prevItem && prevItem.id) ? prevItem.id : `dl_${Date.now()}`,
+          title: document.getElementById("mDlTitle").value.trim(),
+          category: document.getElementById("mDlCategory").value,
+          date: document.getElementById("mDlDate").value.trim(),
+          url: urlVal,
+          size: document.getElementById("mDlSize").value.trim(),
+          fileType: /\.pdf($|\?)/i.test(urlVal) ? "pdf" : "file",
+          description: document.getElementById("mDlDesc").value.trim(),
+          archived: document.getElementById("mDlArchived").checked
+        };
+        if (prevItem) {
+          const oldKey = getSiteConfigItemKey("downloads", prevItem);
+          const newKey = getSiteConfigItemKey("downloads", newItem);
+          if (oldKey && oldKey !== newKey) recordExplicitRemoval("downloads", prevItem);
+          items[activeModalIdx] = newItem;
+        } else {
+          items.unshift(newItem);
+        }
+        items.forEach((d, i) => { d.displayOrder = i + 1; });
+        persistSiteConfig({ downloads: items }, "Downloads");
+        renderAdminDownloads();
+        updateAdminTabBadges();
+        notify("✓ Document saved in draft! Click 'Publish & Save All Changes' when ready to deploy.", "success");
       } else if (activeModalType === "galleryFolder") {
         const folders = getAdminGalleryFolders();
         const prevFolder = (activeModalIdx !== null && folders[activeModalIdx]) ? folders[activeModalIdx] : null;
@@ -3877,6 +4104,7 @@ document.addEventListener("DOMContentLoaded", () => {
         news: localStorage.getItem("RSAM_ADMIN_NEWS"),
         highlights: localStorage.getItem("RSAM_ADMIN_HIGHLIGHTS"),
         officials: localStorage.getItem("RSAM_ADMIN_OFFICIALS"),
+        downloads: localStorage.getItem("RSAM_ADMIN_DOWNLOADS"),
         skinsuit: localStorage.getItem("RSAM_ADMIN_SKINSUIT"),
         galleryFolders: localStorage.getItem("RSAM_ADMIN_GALLERY_FOLDERS")
       };
@@ -3896,6 +4124,7 @@ document.addEventListener("DOMContentLoaded", () => {
       { prop: 'news', ls: 'RSAM_ADMIN_NEWS' },
       { prop: 'highlights', ls: 'RSAM_ADMIN_HIGHLIGHTS' },
       { prop: 'officials', ls: 'RSAM_ADMIN_OFFICIALS' },
+      { prop: 'downloads', ls: 'RSAM_ADMIN_DOWNLOADS' },
       { prop: 'skinsuit', ls: 'RSAM_ADMIN_SKINSUIT' },
       { prop: 'galleryFolders', ls: 'RSAM_ADMIN_GALLERY_FOLDERS' }
     ];

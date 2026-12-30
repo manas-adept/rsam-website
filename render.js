@@ -254,6 +254,21 @@ function getActiveHighlights() {
   return Array.isArray(hl) ? hl : [];
 }
 
+function getActiveDownloads() {
+  const live = getLiveSiteConfig();
+  if (live && Array.isArray(live.downloads)) {
+    return live.downloads.filter(d => !d.archived && d.url);
+  }
+  const saved = localStorage.getItem("RSAM_ADMIN_DOWNLOADS");
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed.filter(d => !d.archived && d.url);
+    } catch (e) {}
+  }
+  return [];
+}
+
 function getActiveOfficials() {
   const live = getLiveSiteConfig();
   if (live && Array.isArray(live.officials) && live.officials.length > 0) {
@@ -946,6 +961,99 @@ function renderHighlights() {
     `;
     document.body.appendChild(dlg);
   }
+}
+
+/* ── Downloads ────────────────────────────────────── */
+let downloadsActiveCategory = 'All';
+
+function getDownloadDirectUrl(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return '#';
+  // Force browser download header for Cloudinary assets
+  if (clean.includes('res.cloudinary.com') && clean.includes('/upload/') && !clean.includes('/fl_attachment/')) {
+    return clean.replace('/upload/', '/upload/fl_attachment/');
+  }
+  return clean;
+}
+
+function renderDownloads() {
+  if (!CONFIG.sections.downloads || !CONFIG.sections.downloads.enabled) return;
+
+  const items = getActiveDownloads();
+  const categories = ['All', ...Array.from(new Set(items.map(d => String(d.category || 'General').trim()).filter(Boolean)))];
+  if (!categories.includes(downloadsActiveCategory)) downloadsActiveCategory = 'All';
+
+  const filtered = downloadsActiveCategory === 'All'
+    ? items
+    : items.filter(d => String(d.category || 'General').trim() === downloadsActiveCategory);
+
+  const filterHTML = categories.length > 2
+    ? `<div class="downloads-filters" role="tablist" aria-label="Filter downloads by category">
+        ${categories.map(cat => `
+          <button type="button" class="dl-filter-btn${cat === downloadsActiveCategory ? ' active' : ''}" data-dl-cat="${escapeHTML(cat)}">${escapeHTML(cat)}</button>
+        `).join('')}
+      </div>`
+    : '';
+
+  const cardsHTML = filtered.length
+    ? `<div class="downloads-grid">
+        ${filtered.map(item => {
+          const url = String(item.url || '').trim();
+          const dlUrl = getDownloadDirectUrl(url);
+          const isPdf = /\.pdf($|\?)/i.test(url) || String(item.fileType || '').toLowerCase() === 'pdf' || url.includes('/raw/');
+          const iconCls = isPdf ? 'fa-solid fa-file-pdf' : 'fa-solid fa-file-lines';
+          const cat = String(item.category || 'General').trim();
+          return `
+            <article class="download-card fade-in">
+              <div class="download-card-icon${isPdf ? ' is-pdf' : ''}">
+                <i class="${iconCls}" aria-hidden="true"></i>
+              </div>
+              <div class="download-card-body">
+                <div class="download-card-meta">
+                  <span class="dl-cat-tag">${escapeHTML(cat)}</span>
+                  ${item.date ? `<span class="dl-date">${escapeHTML(item.date)}</span>` : ''}
+                  ${item.size ? `<span class="dl-size">${escapeHTML(item.size)}</span>` : ''}
+                </div>
+                <h3>${escapeHTML(item.title || 'Document')}</h3>
+                ${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}
+                <div class="download-card-actions">
+                  <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="dl-btn dl-btn--view">
+                    <i class="fa-solid fa-eye" aria-hidden="true"></i> View
+                  </a>
+                  <a href="${escapeHTML(dlUrl)}" target="_blank" rel="noopener noreferrer" download class="dl-btn dl-btn--download">
+                    <i class="fa-solid fa-download" aria-hidden="true"></i> Download
+                  </a>
+                </div>
+              </div>
+            </article>`;
+        }).join('')}
+      </div>`
+    : `<div class="downloads-empty">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <p>No documents or PDFs published yet. Rules, entry forms, circulars, and results will appear here soon.</p>
+      </div>`;
+
+  mount("app-downloads", `
+    <section class="downloads section dark-section" id="downloads">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Resources</span>
+          <h2>Documents &amp; <span class="accent">Downloads</span></h2>
+          <p class="section-desc">View or download official rules, entry forms, schedules, circulars, and result PDFs</p>
+        </div>
+        ${filterHTML}
+        ${cardsHTML}
+      </div>
+    </section>
+  `);
+
+  document.querySelectorAll('.dl-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      downloadsActiveCategory = btn.dataset.dlCat || 'All';
+      renderDownloads();
+      if (typeof window.observeFadeElements === 'function') window.observeFadeElements();
+    });
+  });
 }
 
 /* ── Latest Video ─────────────────────────────────── */
@@ -2045,6 +2153,7 @@ function renderAll() {
   renderNews();
   renderHighlights();
   renderGallery();
+  if (typeof renderDownloads === 'function') renderDownloads();
   if (typeof renderLatestVideo === 'function') renderLatestVideo();
   renderCertificate();
   renderConnect();
@@ -2214,6 +2323,10 @@ Promise.all([
       if (siteConfigData.officials) {
         window.OFFICIALS = siteConfigData.officials;
         localStorage.setItem("RSAM_ADMIN_OFFICIALS", JSON.stringify(siteConfigData.officials));
+      }
+      if (Array.isArray(siteConfigData.downloads)) {
+        window.DOWNLOADS = siteConfigData.downloads;
+        localStorage.setItem("RSAM_ADMIN_DOWNLOADS", JSON.stringify(siteConfigData.downloads));
       }
       if (siteConfigData.gallery) {
         window.GALLERY_CONFIG = siteConfigData.gallery;

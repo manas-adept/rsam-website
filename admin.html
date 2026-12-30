@@ -142,6 +142,10 @@
             <span>👔 Officials</span>
             <span class="tab-badge" id="badgeOfficials">7</span>
           </button>
+          <button type="button" class="admin-tab-btn" data-tab="tabDownloads">
+            <span>📥 Downloads</span>
+            <span class="tab-badge" id="badgeDownloads">0</span>
+          </button>
         </div>
 
         <!-- Notification Banner -->
@@ -609,6 +613,20 @@
           </div>
         </div>
 
+        <!-- Tab: Downloads & Documents (PDFs / Materials) -->
+        <div class="tab-pane" id="tabDownloads">
+          <div class="dash-card">
+            <div class="card-title-row">
+              <h3>Manage Documents &amp; Downloads</h3>
+              <button type="button" class="btn-primary btn-sm" id="addDownloadBtn">+ Add Document / PDF</button>
+            </div>
+            <p class="card-desc" style="color:#9ca3af; margin:0 0 1rem 0; font-size:0.88rem;">Upload PDFs to Cloudinary or paste a direct PDF / Google Drive link. Visitors can view or download them in the Downloads section on the website.</p>
+            <div class="downloads-admin-list" id="downloadsAdminList">
+              <!-- Dynamically populated download cards -->
+            </div>
+          </div>
+        </div>
+
         <!-- Tab 5: Direct UPI Payment Verification & 1-Click Approvals -->
         <div class="tab-pane" id="tabPayments">
           <div class="dash-card">
@@ -714,7 +732,7 @@
   <script src="data/news.js"></script>
   <script src="data/highlights.js"></script>
   <script src="data/officials.js"></script>
-  <script src="admin.js?v=20261230-5"></script>
+  <script src="admin.js?v=20261230-6"></script>
 
 </body>
 </html>

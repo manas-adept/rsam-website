@@ -469,6 +469,32 @@ async function startWhatsAppBot() {
         console.log('\n==============================================');
         console.log('✅ WhatsApp Bot is Ready & Connected via Baileys WebSockets!');
         console.log('==============================================\n');
+        processWaQueue();
+      }
+    });
+
+    // Listen for STOP / UNSUBSCRIBE opt-out replies so automated messages respect user choice
+    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+      if (type !== 'notify' || !Array.isArray(messages)) return;
+      for (const msg of messages) {
+        try {
+          if (!msg || !msg.key || msg.key.fromMe) continue;
+          const jid = msg.key.remoteJid;
+          if (!jid || jid.endsWith('@g.us') || jid === 'status@broadcast') continue;
+          const text = String(
+            msg.message?.conversation ||
+            msg.message?.extendedTextMessage?.text ||
+            ''
+          ).trim().toUpperCase();
+          if (text === 'STOP' || text === 'UNSUBSCRIBE' || text === 'OPT OUT' || text === 'OPTOUT') {
+            addWaOptOut(jid);
+            console.log(`[WA Safety] Opt-out recorded for ${jid}`);
+            await sock.sendMessage(jid, { text: 'You have been unsubscribed from automated RSAM WhatsApp updates. Reply START anytime if you wish to receive them again.' }).catch(() => {});
+          } else if (text === 'START' || text === 'SUBSCRIBE') {
+            removeWaOptOut(jid);
+            console.log(`[WA Safety] Opt-in restored for ${jid}`);
+          }
+        } catch (e) {}
       }
     });
   } catch (err) {
@@ -492,14 +518,338 @@ function formatWhatsAppJid(phoneStr) {
   return `${cleaned}@s.whatsapp.net`;
 }
 
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   WhatsApp Anti-Ban Safety Layer (Phase 2 Safeguards)
+   - Single FIFO queue across all endpoints
+   - Hourly & daily send caps (persistent across restarts)
+   - Randomized human-like delays + batch cooldown + typing presence
+   - Daytime IST sending window for broadcasts (9:00 AM - 8:30 PM IST)
+   - sock.onWhatsApp() validation cache (skip invalid numbers)
+   - STOP / START opt-out suppression list
+   - 24h message deduplication (prevent double-sends)
+   - Coach daily digest batching (1 summary/day instead of per-athlete spam)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+const WA_SAFETY_FILE = path.join(__dirname, 'whatsapp-safety-state.json');
+const WA_MAX_PER_HOUR = parseInt(process.env.WA_MAX_PER_HOUR || '18', 10);
+const WA_MAX_PER_DAY = parseInt(process.env.WA_MAX_PER_DAY || '60', 10);
+const WA_BROADCAST_MIN_DELAY_MS = parseInt(process.env.WA_BROADCAST_MIN_DELAY_MS || '25000', 10);
+const WA_BROADCAST_MAX_DELAY_MS = parseInt(process.env.WA_BROADCAST_MAX_DELAY_MS || '55000', 10);
+const WA_TX_MIN_DELAY_MS = parseInt(process.env.WA_TX_MIN_DELAY_MS || '8000', 10);
+const WA_TX_MAX_DELAY_MS = parseInt(process.env.WA_TX_MAX_DELAY_MS || '15000', 10);
+const WA_BATCH_SIZE = parseInt(process.env.WA_BATCH_SIZE || '15', 10);
+const WA_BATCH_COOLDOWN_MS = parseInt(process.env.WA_BATCH_COOLDOWN_MS || String(10 * 60 * 1000), 10);
+const WA_WINDOW_START_HOUR = parseFloat(process.env.WA_SEND_WINDOW_START_IST || '9');
+const WA_WINDOW_END_HOUR = parseFloat(process.env.WA_SEND_WINDOW_END_IST || '20.5');
+const WA_COACH_PER_ATHLETE = String(process.env.WA_COACH_PER_ATHLETE_ENABLED || 'false').toLowerCase() === 'true';
+const WA_SEND_PENDING_WHATSAPP = String(process.env.WA_SEND_PENDING_WHATSAPP || 'false').toLowerCase() === 'true';
+
+function defaultWaSafetyState() {
+  return {
+    sentTimestamps: [],
+    optOuts: [],
+    numberCache: {},
+    dedupMap: {},
+    coachDigests: {}
+  };
+}
+
+function loadWaSafetyState() {
+  try {
+    if (fs.existsSync(WA_SAFETY_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WA_SAFETY_FILE, 'utf8'));
+      return { ...defaultWaSafetyState(), ...(parsed && typeof parsed === 'object' ? parsed : {}) };
+    }
+  } catch (e) {}
+  return defaultWaSafetyState();
+}
+
+let waSafetyState = loadWaSafetyState();
+
+function saveWaSafetyState() {
+  try {
+    const now = Date.now();
+    // Prune timestamps older than 24h and dedup entries older than 24h
+    waSafetyState.sentTimestamps = (waSafetyState.sentTimestamps || []).filter(t => now - t < 24 * 60 * 60 * 1000);
+    const nextDedup = {};
+    Object.keys(waSafetyState.dedupMap || {}).forEach(k => {
+      if (now - waSafetyState.dedupMap[k] < 24 * 60 * 60 * 1000) nextDedup[k] = waSafetyState.dedupMap[k];
+    });
+    waSafetyState.dedupMap = nextDedup;
+    fs.writeFileSync(WA_SAFETY_FILE, JSON.stringify(waSafetyState, null, 2), 'utf8');
+  } catch (e) {
+    console.warn('[WA Safety] Could not persist safety state:', e.message);
+  }
+}
+
+function addWaOptOut(jid) {
+  if (!jid) return;
+  if (!Array.isArray(waSafetyState.optOuts)) waSafetyState.optOuts = [];
+  if (!waSafetyState.optOuts.includes(jid)) {
+    waSafetyState.optOuts.push(jid);
+    saveWaSafetyState();
+  }
+}
+
+function removeWaOptOut(jid) {
+  if (!jid || !Array.isArray(waSafetyState.optOuts)) return;
+  const idx = waSafetyState.optOuts.indexOf(jid);
+  if (idx !== -1) {
+    waSafetyState.optOuts.splice(idx, 1);
+    saveWaSafetyState();
+  }
+}
+
+function isWaOptedOut(jid) {
+  return Array.isArray(waSafetyState.optOuts) && waSafetyState.optOuts.includes(jid);
+}
+
+function getISTHourDecimal() {
+  const now = new Date();
+  const istMs = now.getTime() + (5.5 * 60 + now.getTimezoneOffset()) * 60000;
+  const ist = new Date(istMs);
+  return ist.getHours() + ist.getMinutes() / 60;
+}
+
+function isWithinWaSendWindow() {
+  const h = getISTHourDecimal();
+  return h >= WA_WINDOW_START_HOUR && h <= WA_WINDOW_END_HOUR;
+}
+
+function getWaRateCounts() {
+  const now = Date.now();
+  const stamps = (waSafetyState.sentTimestamps || []).filter(t => now - t < 24 * 60 * 60 * 1000);
+  waSafetyState.sentTimestamps = stamps;
+  const sentLastHour = stamps.filter(t => now - t < 60 * 60 * 1000).length;
+  return { sentLastHour, sentLast24h: stamps.length };
+}
+
+function randomBetween(minMs, maxMs) {
+  const lo = Math.max(0, Math.min(minMs, maxMs));
+  const hi = Math.max(lo, maxMs);
+  return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+}
+
+function queueCoachDigestEntry(coachMobile, coachName, athleteSummary) {
+  const jid = formatWhatsAppJid(coachMobile);
+  if (!jid) return false;
+  if (!waSafetyState.coachDigests || typeof waSafetyState.coachDigests !== 'object') {
+    waSafetyState.coachDigests = {};
+  }
+  if (!waSafetyState.coachDigests[jid]) {
+    waSafetyState.coachDigests[jid] = { coachName: coachName || 'Coach', coachMobile, items: [] };
+  }
+  const exists = waSafetyState.coachDigests[jid].items.some(it => it.regNumber === athleteSummary.regNumber && it.status === athleteSummary.status);
+  if (!exists) {
+    waSafetyState.coachDigests[jid].items.push({ ...athleteSummary, queuedAt: new Date().toISOString() });
+    saveWaSafetyState();
+  }
+  return true;
+}
+
+const waSendQueue = [];
+let waQueueRunning = false;
+let waQueueTimer = null;
+let waBroadcastBatchCount = 0;
+
+function scheduleWaQueueDrain(delayMs) {
+  if (waQueueTimer) clearTimeout(waQueueTimer);
+  waQueueTimer = setTimeout(() => {
+    waQueueTimer = null;
+    processWaQueue();
+  }, Math.max(1000, delayMs));
+}
+
+function enqueueWaMessage({ jid, payload, kind = 'transactional', dedupKey = null, bypassWindow = false }) {
+  if (!jid || !payload) return { queued: false, reason: 'invalid_target' };
+  if (isWaOptedOut(jid)) {
+    console.log(`[WA Safety] Skipped ${jid}: opted out.`);
+    return { queued: false, reason: 'opted_out' };
+  }
+  if (dedupKey && waSafetyState.dedupMap && waSafetyState.dedupMap[dedupKey] && (Date.now() - waSafetyState.dedupMap[dedupKey] < 24 * 60 * 60 * 1000)) {
+    console.log(`[WA Safety] Skipped duplicate (${dedupKey}) for ${jid}.`);
+    return { queued: false, reason: 'duplicate' };
+  }
+  const { sentLast24h } = getWaRateCounts();
+  if (sentLast24h >= WA_MAX_PER_DAY) {
+    console.warn(`[WA Safety] Daily cap reached (${sentLast24h}/${WA_MAX_PER_DAY}). Skipping enqueue for ${jid}.`);
+    return { queued: false, reason: 'daily_cap_reached' };
+  }
+
+  waSendQueue.push({ jid, payload, kind, dedupKey, bypassWindow, enqueuedAt: Date.now() });
+  if (dedupKey) {
+    waSafetyState.dedupMap[dedupKey] = Date.now();
+    saveWaSafetyState();
+  }
+  processWaQueue();
+  return { queued: true, position: waSendQueue.length, deferredWindow: (!bypassWindow && !isWithinWaSendWindow()) };
+}
+
+async function verifyJidOnWhatsApp(jid) {
+  const cached = waSafetyState.numberCache && waSafetyState.numberCache[jid];
+  const now = Date.now();
+  if (cached && (now - cached.checkedAt < 7 * 24 * 60 * 60 * 1000)) {
+    return cached.exists;
+  }
+  try {
+    const res = await sock.onWhatsApp(jid);
+    const exists = Array.isArray(res) && res.length > 0 && Boolean(res[0].exists);
+    if (!waSafetyState.numberCache) waSafetyState.numberCache = {};
+    waSafetyState.numberCache[jid] = { exists, checkedAt: now };
+    saveWaSafetyState();
+    return exists;
+  } catch (e) {
+    // On transient lookup error, allow send attempt rather than falsely caching negative
+    return true;
+  }
+}
+
+async function processWaQueue() {
+  if (waQueueRunning || waSendQueue.length === 0) return;
+  if (!sock || !isConnected) return;
+
+  const { sentLastHour, sentLast24h } = getWaRateCounts();
+  if (sentLast24h >= WA_MAX_PER_DAY) {
+    console.warn(`[WA Safety] Daily cap reached (${sentLast24h}/${WA_MAX_PER_DAY}). Deferring queue 30 min.`);
+    scheduleWaQueueDrain(30 * 60 * 1000);
+    return;
+  }
+  if (sentLastHour >= WA_MAX_PER_HOUR) {
+    console.warn(`[WA Safety] Hourly cap reached (${sentLastHour}/${WA_MAX_PER_HOUR}). Deferring queue 10 min.`);
+    scheduleWaQueueDrain(10 * 60 * 1000);
+    return;
+  }
+
+  const nextJob = waSendQueue[0];
+  if (!nextJob.bypassWindow && !isWithinWaSendWindow()) {
+    console.log('[WA Safety] Outside IST daytime send window (9:00 AM - 8:30 PM). Checking again in 15 min.');
+    scheduleWaQueueDrain(15 * 60 * 1000);
+    return;
+  }
+
+  waQueueRunning = true;
+  waSendQueue.shift();
+
+  try {
+    if (isWaOptedOut(nextJob.jid)) {
+      console.log(`[WA Safety] Skipped ${nextJob.jid} at send time (opted out).`);
+    } else {
+      const exists = await verifyJidOnWhatsApp(nextJob.jid);
+      if (!exists) {
+        console.warn(`[WA Safety] Skipped ${nextJob.jid}: not registered on WhatsApp.`);
+      } else {
+        // Brief human-like typing presence before sending
+        try {
+          await sock.sendPresenceUpdate('composing', nextJob.jid);
+          await new Promise(r => setTimeout(r, randomBetween(1200, 2200)));
+          await sock.sendPresenceUpdate('paused', nextJob.jid);
+        } catch (e) {}
+
+        await sock.sendMessage(nextJob.jid, nextJob.payload);
+        waSafetyState.sentTimestamps.push(Date.now());
+        saveWaSafetyState();
+        console.log(`[WA Safety] Sent (${nextJob.kind}) to ${nextJob.jid}. Usage: ${getWaRateCounts().sentLastHour}/${WA_MAX_PER_HOUR}/hr, ${getWaRateCounts().sentLast24h}/${WA_MAX_PER_DAY}/day.`);
+
+        if (nextJob.kind === 'broadcast') waBroadcastBatchCount++;
+      }
+    }
+  } catch (err) {
+    console.error(`[WA Safety] Send error for ${nextJob.jid}:`, err.message);
+  } finally {
+    waQueueRunning = false;
+  }
+
+  if (waSendQueue.length > 0) {
+    let waitMs;
+    if (nextJob.kind === 'broadcast' && waBroadcastBatchCount >= WA_BATCH_SIZE) {
+      waBroadcastBatchCount = 0;
+      waitMs = WA_BATCH_COOLDOWN_MS;
+      console.log(`[WA Safety] Batch cooldown (${Math.round(waitMs / 1000)}s) after ${WA_BATCH_SIZE} broadcast messages.`);
+    } else if (nextJob.kind === 'broadcast') {
+      waitMs = randomBetween(WA_BROADCAST_MIN_DELAY_MS, WA_BROADCAST_MAX_DELAY_MS);
+    } else {
+      waitMs = randomBetween(WA_TX_MIN_DELAY_MS, WA_TX_MAX_DELAY_MS);
+    }
+    scheduleWaQueueDrain(waitMs);
+  }
+}
+
+async function flushCoachDigestsNow() {
+  const digests = waSafetyState.coachDigests || {};
+  const jids = Object.keys(digests);
+  let queued = 0;
+  for (const jid of jids) {
+    const entry = digests[jid];
+    if (!entry || !Array.isArray(entry.items) || entry.items.length === 0) {
+      delete digests[jid];
+      continue;
+    }
+    const lines = entry.items.map((it, idx) =>
+      `${idx + 1}. *${it.skaterName}* (${it.regNumber}) — ${it.status}${it.eventName ? ` | ${it.eventName}` : ''}`
+    ).join('\n');
+    const text = `📋 *RSAM Daily Coach Summary*\n\nNamaste *${entry.coachName || 'Coach'}*,\nHere is the update for your athletes (${entry.items.length}):\n\n${lines}\n\n_(Reply STOP to unsubscribe from automated updates)_`;
+    const r = enqueueWaMessage({
+      jid,
+      payload: { text },
+      kind: 'digest',
+      dedupKey: `digest:${jid}:${new Date().toISOString().slice(0, 10)}:${entry.items.length}`
+    });
+    if (r.queued) queued++;
+    delete digests[jid];
+  }
+  waSafetyState.coachDigests = digests;
+  saveWaSafetyState();
+  return queued;
+}
+
+// Auto-flush coach daily digests once per day around 7:30 PM IST
+setInterval(() => {
+  const h = getISTHourDecimal();
+  if (h >= 19.5 && h <= 20.0 && Object.keys(waSafetyState.coachDigests || {}).length > 0) {
+    flushCoachDigestsNow().catch(() => {});
+  }
+}, 5 * 60 * 1000);
+
+app.get('/api/wa-safety-status', (req, res) => {
+  const counts = getWaRateCounts();
+  res.json({
+    success: true,
+    isConnected,
+    inSendWindowIST: isWithinWaSendWindow(),
+    windowIST: `${WA_WINDOW_START_HOUR}:00 - ${Math.floor(WA_WINDOW_END_HOUR)}:${WA_WINDOW_END_HOUR % 1 ? '30' : '00'}`,
+    sentLastHour: counts.sentLastHour,
+    maxPerHour: WA_MAX_PER_HOUR,
+    sentLast24h: counts.sentLast24h,
+    maxPerDay: WA_MAX_PER_DAY,
+    queueLength: waSendQueue.length,
+    optOutCount: (waSafetyState.optOuts || []).length,
+    pendingCoachDigests: Object.keys(waSafetyState.coachDigests || {}).length,
+    coachPerAthleteEnabled: WA_COACH_PER_ATHLETE,
+    sendPendingWhatsapp: WA_SEND_PENDING_WHATSAPP
+  });
+});
+
+app.post('/api/flush-coach-digests', authorizeRequest, async (req, res) => {
+  const queued = await flushCoachDigestsNow();
+  res.json({ success: true, queued });
+});
+
 /**
  * WhatsApp Bot Connection Status API
  */
 app.get('/api/bot-status', (req, res) => {
+  const counts = getWaRateCounts();
   res.json({
     success: true,
     isConnected,
-    qrDataUrl: latestQrDataUrl
+    qrDataUrl: latestQrDataUrl,
+    safety: {
+      sentLastHour: counts.sentLastHour,
+      maxPerHour: WA_MAX_PER_HOUR,
+      sentLast24h: counts.sentLast24h,
+      maxPerDay: WA_MAX_PER_DAY,
+      queueLength: waSendQueue.length,
+      inSendWindowIST: isWithinWaSendWindow()
+    }
   });
 });
 
@@ -810,35 +1160,53 @@ app.post('/send-registration', authorizeRequest, async (req, res) => {
 
     // Process notification channels asynchronously in background
     setImmediate(async () => {
-      // 2. ISOLATED CHANNEL 1: WhatsApp Notifications (Skater + Coach)
-      try {
-        if (!sock || !isConnected) {
-          console.warn(`[WhatsApp] Skipping: Bot not connected yet on server.`);
-        } else {
-          // A. Send Skater Notification
-          const skaterJid = formatWhatsAppJid(payload.mobile);
-          if (skaterJid) {
-            const skaterMsg = buildRegistrationMessage(payload, regNumber);
-            console.log(`[WhatsApp] Sending athlete notification to ${skaterJid} for ${payload.skaterName}...`);
-            await sock.sendMessage(skaterJid, { text: skaterMsg });
-            console.log(`[WhatsApp] Sent athlete notification to ${payload.skaterName}!`);
-          } else {
-            console.warn(`[WhatsApp] Skipping skater message: Invalid mobile ${payload.mobile}`);
-          }
+      const rawStatusPre = String(payload.paymentStatus || payload.status || '').toUpperCase();
+      const isVerifiedPre = rawStatusPre === 'VERIFIED' || rawStatusPre === 'PAID' || rawStatusPre === 'SUCCESS' || rawStatusPre === 'APPROVED' || rawStatusPre === 'WAIVED';
+      const isEventPre = payload.type === 'event_registration';
+      const shouldSendWaToSkater = !isEventPre || isVerifiedPre || WA_SEND_PENDING_WHATSAPP;
 
-          // B. Send Coach Notification (if coachMobile provided)
-          if (payload.coachMobile && String(payload.coachMobile).replace(/\D/g, "").length === 10) {
-            const coachJid = formatWhatsAppJid(payload.coachMobile);
-            if (coachJid && coachJid !== skaterJid) {
+      // 2. ISOLATED CHANNEL 1: WhatsApp Notifications via Anti-Ban FIFO Queue
+      try {
+        const skaterJid = formatWhatsAppJid(payload.mobile);
+        if (skaterJid && shouldSendWaToSkater) {
+          const skaterMsg = buildRegistrationMessage(payload, regNumber);
+          const enq = enqueueWaMessage({
+            jid: skaterJid,
+            payload: { text: skaterMsg },
+            kind: 'transactional',
+            dedupKey: `reg:${regNumber}:${isVerifiedPre ? 'verified' : 'init'}:${skaterJid}`,
+            bypassWindow: true
+          });
+          console.log(`[WhatsApp Queue] Athlete ${payload.skaterName} (${regNumber}):`, enq);
+        } else if (!shouldSendWaToSkater) {
+          console.log(`[WA Safety] Skipped pending event WhatsApp for ${payload.skaterName} (email primary; WhatsApp sends upon approval).`);
+        }
+
+        // Coach notifications: batched into 1 daily digest by default to eliminate per-athlete spam
+        if (payload.coachMobile && String(payload.coachMobile).replace(/\D/g, "").length === 10) {
+          const coachJid = formatWhatsAppJid(payload.coachMobile);
+          if (coachJid && coachJid !== skaterJid) {
+            if (WA_COACH_PER_ATHLETE) {
               const coachMsg = buildCoachRegistrationMessage(payload, regNumber);
-              console.log(`[WhatsApp] Sending coach notification to ${coachJid} for Coach ${payload.coachName || 'Coach'}...`);
-              await sock.sendMessage(coachJid, { text: coachMsg });
-              console.log(`[WhatsApp] Sent coach notification for athlete ${payload.skaterName}!`);
+              enqueueWaMessage({
+                jid: coachJid,
+                payload: { text: coachMsg },
+                kind: 'transactional',
+                dedupKey: `coach-reg:${regNumber}:${coachJid}`
+              });
+            } else {
+              queueCoachDigestEntry(payload.coachMobile, payload.coachName, {
+                skaterName: payload.skaterName,
+                regNumber,
+                status: isVerifiedPre ? 'Confirmed' : 'Pending Verification',
+                eventName: payload.eventName || ''
+              });
+              console.log(`[WA Safety] Queued coach daily digest entry for ${payload.coachName || payload.coachMobile} (${payload.skaterName}).`);
             }
           }
         }
       } catch (waErr) {
-        console.error(`[WhatsApp Error] Could not send message to ${payload.skaterName}:`, waErr.message);
+        console.error(`[WhatsApp Error] Could not queue message for ${payload.skaterName}:`, waErr.message);
       }
 
       // 3. ISOLATED CHANNEL 2: PDF Generation & Email Delivery (Only for approved registrations or annual registrations)
@@ -930,7 +1298,7 @@ app.get('/api/test-email', async (req, res) => {
  */
 app.post('/api/send-custom-whatsapp', authorizeRequest, async (req, res) => {
   try {
-    const { mobile, message, imageUrl } = req.body;
+    const { mobile, message, imageUrl, campaignId } = req.body || {};
     if (!mobile || !message) {
       return res.status(400).json({ success: false, error: 'Mobile number and message text are required.' });
     }
@@ -940,11 +1308,18 @@ app.post('/api/send-custom-whatsapp', authorizeRequest, async (req, res) => {
       return res.status(400).json({ success: false, error: `Invalid mobile number: ${mobile}` });
     }
 
-    if (!sock || !isConnected) {
-      return res.status(503).json({ success: false, error: 'WhatsApp bot is not connected. Please scan QR code in admin.' });
+    if (isWaOptedOut(jid)) {
+      return res.json({ success: false, skipped: true, reason: 'opted_out', error: 'Recipient opted out (STOP).' });
     }
 
-    console.log(`[WhatsApp Broadcast] Dispatched custom message to ${jid}...`);
+    const counts = getWaRateCounts();
+    if (counts.sentLast24h >= WA_MAX_PER_DAY) {
+      return res.status(429).json({
+        success: false,
+        reason: 'daily_cap_reached',
+        error: `Daily WhatsApp safety limit reached (${counts.sentLast24h}/${WA_MAX_PER_DAY}). Use WhatsApp Channel or Email instead.`
+      });
+    }
 
     let msgPayload = { text: message };
     if (imageUrl && imageUrl.startsWith('http')) {
@@ -954,12 +1329,28 @@ app.post('/api/send-custom-whatsapp', authorizeRequest, async (req, res) => {
       };
     }
 
-    const result = await sock.sendMessage(jid, msgPayload);
+    const dedupKey = campaignId ? `bc:${campaignId}:${jid}` : null;
+    const queued = enqueueWaMessage({
+      jid,
+      payload: msgPayload,
+      kind: 'broadcast',
+      dedupKey,
+      bypassWindow: false
+    });
+
+    if (!queued.queued) {
+      return res.json({ success: false, skipped: true, reason: queued.reason, error: `Skipped (${queued.reason}).` });
+    }
+
+    console.log(`[WhatsApp Queue] Queued custom broadcast to ${jid} (queue pos #${queued.position}).`);
     return res.json({
       success: true,
+      queued: true,
+      position: queued.position,
+      deferredWindow: queued.deferredWindow,
       mobile,
       jid,
-      messageId: result?.key?.id || 'sent'
+      messageId: `queued_${Date.now()}`
     });
   } catch (err) {
     console.error('[WhatsApp Custom Send Error]:', err.message);
@@ -1382,6 +1773,11 @@ function getSiteConfigItemKey(section, item) {
     const d = String(item.designation || '').trim().toLowerCase();
     return (n || d) ? `off:${n}|${d}` : '';
   }
+  if (section === 'downloads') {
+    const t = String(item.title || '').trim().toLowerCase();
+    const u = String(item.url || '').trim().toLowerCase();
+    return (t || u) ? `dl:${t}|${u}` : '';
+  }
   return '';
 }
 
@@ -1484,6 +1880,13 @@ function mergeSiteConfigsSafely(baseConfig, incomingConfig, rawExplicitRemovals)
     merged.officials = mergeArrayPreservingExisting('officials', base.officials || [], incoming.officials, removals.officials);
   } else if (Array.isArray(base.officials)) {
     merged.officials = base.officials;
+  }
+
+  // Downloads (PDFs & study/event materials)
+  if (Array.isArray(incoming.downloads)) {
+    merged.downloads = mergeArrayPreservingExisting('downloads', base.downloads || [], incoming.downloads, removals.downloads);
+  } else if (Array.isArray(base.downloads)) {
+    merged.downloads = base.downloads;
   }
 
   // Gallery (preserve metadata AND merge folders safely)
@@ -2192,28 +2595,41 @@ app.post('/api/approve-payment', async (req, res) => {
           regNumber: regNumber
         };
 
-        if (sock && isConnected) {
-          try {
-            if (athleteData.mobile) {
-              const skaterJid = formatWhatsAppJid(athleteData.mobile);
-              if (skaterJid) {
-                const skaterMsg = buildRegistrationMessage(athleteData, regNumber);
-                console.log(`[WhatsApp Approval] Sending secondary confirmation message to ${skaterJid} for ${athleteData.skaterName}...`);
-                await sock.sendMessage(skaterJid, { text: skaterMsg });
-                console.log(`[WhatsApp Approval] Sent secondary confirmation message to ${athleteData.skaterName}!`);
-              }
-            }
+        if (athleteData.mobile) {
+          const skaterJid = formatWhatsAppJid(athleteData.mobile);
+          if (skaterJid) {
+            const skaterMsg = buildRegistrationMessage(athleteData, regNumber);
+            const enq = enqueueWaMessage({
+              jid: skaterJid,
+              payload: { text: skaterMsg },
+              kind: 'transactional',
+              dedupKey: `approve:${regNumber}:${skaterJid}`,
+              bypassWindow: true
+            });
+            console.log(`[WhatsApp Approval Queue] ${athleteData.skaterName} (${regNumber}):`, enq);
+          }
+        }
 
-            if (athleteData.coachMobile && String(athleteData.coachMobile).replace(/\D/g, "").length === 10) {
-              const coachJid = formatWhatsAppJid(athleteData.coachMobile);
-              if (coachJid) {
-                const coachMsg = buildCoachRegistrationMessage(athleteData, regNumber);
-                console.log(`[WhatsApp Approval] Sending secondary coach confirmation message to ${coachJid}...`);
-                await sock.sendMessage(coachJid, { text: coachMsg });
-              }
+        if (athleteData.coachMobile && String(athleteData.coachMobile).replace(/\D/g, "").length === 10) {
+          const coachJid = formatWhatsAppJid(athleteData.coachMobile);
+          if (coachJid) {
+            if (WA_COACH_PER_ATHLETE) {
+              const coachMsg = buildCoachRegistrationMessage(athleteData, regNumber);
+              enqueueWaMessage({
+                jid: coachJid,
+                payload: { text: coachMsg },
+                kind: 'transactional',
+                dedupKey: `coach-approve:${regNumber}:${coachJid}`
+              });
+            } else {
+              queueCoachDigestEntry(athleteData.coachMobile, athleteData.coachName, {
+                skaterName: athleteData.skaterName,
+                regNumber,
+                status: 'Approved / Verified',
+                eventName: athleteData.eventName
+              });
+              console.log(`[WA Safety] Queued coach approval digest for ${athleteData.coachName || athleteData.coachMobile} (${athleteData.skaterName}).`);
             }
-          } catch (waErr) {
-            console.error('[WhatsApp Approval Message Error]:', waErr.message);
           }
         }
 
@@ -2229,15 +2645,20 @@ app.post('/api/approve-payment', async (req, res) => {
           }
         }
       } else {
-        // Send Rejection WhatsApp Notification with Admin Note
-        if (sock && isConnected && mobile) {
+        // Send Rejection WhatsApp Notification with Admin Note via FIFO Queue
+        if (mobile) {
           try {
             const skaterJid = formatWhatsAppJid(mobile);
             if (skaterJid) {
               const rejectMsg = buildRejectionMessage({ skaterName, eventName: eventName || sheetName }, regNumber, rejectReason);
-              console.log(`[WhatsApp Rejection] Sending rejection notice with note to ${skaterJid}...`);
-              await sock.sendMessage(skaterJid, { text: rejectMsg });
-              console.log(`[WhatsApp Rejection] Sent rejection notice to ${skaterName}!`);
+              enqueueWaMessage({
+                jid: skaterJid,
+                payload: { text: rejectMsg },
+                kind: 'transactional',
+                dedupKey: `reject:${regNumber}:${skaterJid}`,
+                bypassWindow: true
+              });
+              console.log(`[WhatsApp Rejection Queue] Queued rejection notice for ${skaterName}.`);
             }
           } catch (rErr) {
             console.error('[WhatsApp Rejection Error]:', rErr.message);
