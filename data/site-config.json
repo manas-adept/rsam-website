@@ -143,7 +143,8 @@
       "body": "Aryans International School stands at the top in Roller Speed Skating. The event took place at Summer Valley School, Moradabad.",
       "linkText": "View Details",
       "linkHref": "#",
-      "displayOrder": 5
+      "displayOrder": 5,
+      "archived": true
     },
     {
       "tag": "news",
@@ -153,7 +154,8 @@
       "body": "Aryans International School won First Prize, while Golden Gate Public School and PMS Public School finished 2nd and 3rd respectively.",
       "linkText": "View Details",
       "linkHref": "#",
-      "displayOrder": 6
+      "displayOrder": 6,
+      "archived": true
     }
   ],
   "newsItems": [
@@ -202,7 +204,8 @@
       "body": "Aryans International School stands at the top in Roller Speed Skating. The event took place at Summer Valley School, Moradabad.",
       "linkText": "View Details",
       "linkHref": "#",
-      "displayOrder": 5
+      "displayOrder": 5,
+      "archived": true
     },
     {
       "tag": "news",
@@ -212,7 +215,8 @@
       "body": "Aryans International School won First Prize, while Golden Gate Public School and PMS Public School finished 2nd and 3rd respectively.",
       "linkText": "View Details",
       "linkHref": "#",
-      "displayOrder": 6
+      "displayOrder": 6,
+      "archived": true
     }
   ],
   "highlights": [
@@ -515,5 +519,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T14:12:23.960Z"
+  "lastUpdated": "2026-12-30T14:13:05.824Z"
 }
