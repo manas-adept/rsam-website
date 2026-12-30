@@ -444,28 +444,6 @@
     "autoOptimizeAfterDays": 7,
     "folders": [
       {
-        "folderId": "lko_uprsa_7th_2026",
-        "cloudinarySubfolder": "rsam_website/events/lko_uprsa_7th_2026",
-        "title": "7th UP Open State Championship",
-        "date": "May 10, 2026",
-        "location": "Central Academy, Lucknow",
-        "category": "State Championship",
-        "enabled": true,
-        "displayOrder": 1,
-        "description": "High-octane moments and victory celebrations from the UPRSA State Championship in Lucknow."
-      },
-      {
-        "folderId": "felicitaion_ceremony_dmr_2026",
-        "cloudinarySubfolder": "rsam_website/events/felicitaion_ceremony_dmr_2026",
-        "title": "Moradabad Skaters Felicitation at DMR Hospital",
-        "date": "August 2026",
-        "location": "DMR Hospital, Moradabad",
-        "category": "Felicitation",
-        "enabled": true,
-        "displayOrder": 2,
-        "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists."
-      },
-      {
         "folderId": "12th_state_championship_devaswom_2026",
         "cloudinarySubfolder": "12th_state_championship_devaswom_2026",
         "title": "12th State Championship 2026",
@@ -488,6 +466,17 @@
         "displayOrder": 2
       },
       {
+        "folderId": "lko_uprsa_7th_2026",
+        "cloudinarySubfolder": "rsam_website/events/lko_uprsa_7th_2026",
+        "title": "7th UP Open State Championship",
+        "date": "May 10, 2026",
+        "location": "Central Academy, Lucknow",
+        "category": "State Championship",
+        "enabled": true,
+        "displayOrder": 3,
+        "description": "High-octane moments and victory celebrations from the UPRSA State Championship in Lucknow."
+      },
+      {
         "folderId": "dmr_hospital_2026",
         "cloudinarySubfolder": "dmr_hospital_2026",
         "title": "Moradabad Skaters Felicitation at DMR Hospital",
@@ -500,5 +489,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T10:48:44.799Z"
+  "lastUpdated": "2026-12-30T10:54:30.470Z"
 }
