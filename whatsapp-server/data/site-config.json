@@ -27,7 +27,7 @@
       "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1797256747/2winter_y66j9h.jpg",
       "description": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
       "body": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
-      "showOnTicker": true,
+      "showOnTicker": false,
       "showDeadlineOnTicker": false,
       "isRegistrationActive": false,
       "archived": false
@@ -51,7 +51,7 @@
       "description": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "body": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "showOnTicker": false,
-      "isRegistrationActive": true,
+      "isRegistrationActive": false,
       "archived": false
     },
     {
@@ -99,12 +99,22 @@
   ],
   "news": [
     {
+      "title": "Moradabad Skaters Shine at UP State Championship; Kanak Singh Selected for 64th Nationals",
+      "tag": "news",
+      "date": "26 October 2026",
+      "location": "",
+      "body": "The Roller Sports Association Moradabad proudly announces an outstanding performance by the district’s skaters at the 12th UPRSA State Championship 2026, held at the Devaswom Skating Banked Track, Noida.\n\nOur athletes secured multiple medals across various age categories and disciplines:\n\n \nSkater Name\tAge Category\tDiscipline\tMedals Won \nKanak Singh\tAbove 18\tQuads\t3 Silver\nAdvika Bharadwaj\tUnder 12\tQuads\t1 Bronze\nAlankrit Gupta\tUnder 12\tQuads\t1 Silver\nAtheera Chaudhary\tUnder 6\tInline\t2 Silver\nSanvi Singh\tUnder 6\tQuads\t2 Silver \n\nAdding to this proud milestone, Kanak Singh earned selection to represent Uttar Pradesh at the 64th National Roller Skating Championship 2026, held in Bengaluru (December 5–15, 2026).\n\nRSAM congratulates all the medalists, their coaches, and families for bringing laurels to the district and wishes them continued success ahead.",
+      "archived": false,
+      "displayOrder": 1
+    },
+    {
       "title": "4th District Championship cum State Trial 2026",
       "tag": "news",
       "date": "11 October 2026",
       "location": "Springfields School, New Moradabad",
       "body": "Over 200 Skaters Shine at 4th District Championship 2026; 31 Selected for UP State Championship in Noida\n\nThe Roller Sports Association Moradabad successfully concluded the 4th District Championship 2026, witnessing enthusiastic participation from over 200 young skaters across the district. After a series of high-energy races and impressive displays of skill, 31 standout skaters have been selected to represent Moradabad at the upcoming 12th UPRSA (Uttar Pradesh Roller Sports Association) State Championship 2026.\n\nThe state-level championship is scheduled to be held at the Devaswom Skating Banked Track, Noida from October 22–25, 2026.\n\nSpeaking on the occasion, Devendra Rana (General Secretary) congratulated all the participants and lauded the growing passion for roller sports in the city. \"Seeing more than 200 skaters compete with such determination and sportsmanship reflects the bright future of skating in Moradabad. We are proud of the 31 selected athletes and are confident they will bring laurels to the district at the state championship in Noida,\" he said.\n\nThe championship saw skaters compete across various age categories, supported by coaches, officials, and cheering parents. The selected squad will undergo preparatory training sessions ahead of the tournament in Noida.",
-      "archived": false
+      "archived": false,
+      "displayOrder": 2
     },
     {
       "title": "7th UP Open State (Flat Track)",
@@ -112,7 +122,8 @@
       "date": "19 July 2026",
       "location": "Central Academy, Lucknow",
       "body": "Moradabad speeders won 5 Gold, 8 Silver and 4+ Bronze Medals at 7th UP Open-state Championship at Central Academy, Lucknow. Organized by UPRSA and hosted by LRSA.",
-      "archived": false
+      "archived": false,
+      "displayOrder": 3
     },
     {
       "tag": "news",
@@ -121,7 +132,8 @@
       "location": "Agra, Uttar Pradesh",
       "body": "We are proud to announce that our skaters from Moradabad participated in the highly anticipated Run on Wheels 4.0 Marathon, held in the city of Agra. Every single skater who took to the track gave their absolute best and completed the marathon with great courage and determination.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 4
     },
     {
       "tag": "news",
@@ -130,7 +142,9 @@
       "location": "Summer Valley School, MORADABAD",
       "body": "Aryans International School stands at the top in Roller Speed Skating. The event took place at Summer Valley School, Moradabad.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 5,
+      "archived": true
     },
     {
       "tag": "news",
@@ -139,17 +153,29 @@
       "location": "S.S Children School, MORADABAD",
       "body": "Aryans International School won First Prize, while Golden Gate Public School and PMS Public School finished 2nd and 3rd respectively.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 6,
+      "archived": true
     }
   ],
   "newsItems": [
     {
+      "title": "Moradabad Skaters Shine at UP State Championship; Kanak Singh Selected for 64th Nationals",
+      "tag": "news",
+      "date": "26 October 2026",
+      "location": "",
+      "body": "The Roller Sports Association Moradabad proudly announces an outstanding performance by the district’s skaters at the 12th UPRSA State Championship 2026, held at the Devaswom Skating Banked Track, Noida.\n\nOur athletes secured multiple medals across various age categories and disciplines:\n\n \nSkater Name\tAge Category\tDiscipline\tMedals Won \nKanak Singh\tAbove 18\tQuads\t3 Silver\nAdvika Bharadwaj\tUnder 12\tQuads\t1 Bronze\nAlankrit Gupta\tUnder 12\tQuads\t1 Silver\nAtheera Chaudhary\tUnder 6\tInline\t2 Silver\nSanvi Singh\tUnder 6\tQuads\t2 Silver \n\nAdding to this proud milestone, Kanak Singh earned selection to represent Uttar Pradesh at the 64th National Roller Skating Championship 2026, held in Bengaluru (December 5–15, 2026).\n\nRSAM congratulates all the medalists, their coaches, and families for bringing laurels to the district and wishes them continued success ahead.",
+      "archived": false,
+      "displayOrder": 1
+    },
+    {
       "title": "4th District Championship cum State Trial 2026",
       "tag": "news",
       "date": "11 October 2026",
       "location": "Springfields School, New Moradabad",
       "body": "Over 200 Skaters Shine at 4th District Championship 2026; 31 Selected for UP State Championship in Noida\n\nThe Roller Sports Association Moradabad successfully concluded the 4th District Championship 2026, witnessing enthusiastic participation from over 200 young skaters across the district. After a series of high-energy races and impressive displays of skill, 31 standout skaters have been selected to represent Moradabad at the upcoming 12th UPRSA (Uttar Pradesh Roller Sports Association) State Championship 2026.\n\nThe state-level championship is scheduled to be held at the Devaswom Skating Banked Track, Noida from October 22–25, 2026.\n\nSpeaking on the occasion, Devendra Rana (General Secretary) congratulated all the participants and lauded the growing passion for roller sports in the city. \"Seeing more than 200 skaters compete with such determination and sportsmanship reflects the bright future of skating in Moradabad. We are proud of the 31 selected athletes and are confident they will bring laurels to the district at the state championship in Noida,\" he said.\n\nThe championship saw skaters compete across various age categories, supported by coaches, officials, and cheering parents. The selected squad will undergo preparatory training sessions ahead of the tournament in Noida.",
-      "archived": false
+      "archived": false,
+      "displayOrder": 2
     },
     {
       "title": "7th UP Open State (Flat Track)",
@@ -157,7 +183,8 @@
       "date": "19 July 2026",
       "location": "Central Academy, Lucknow",
       "body": "Moradabad speeders won 5 Gold, 8 Silver and 4+ Bronze Medals at 7th UP Open-state Championship at Central Academy, Lucknow. Organized by UPRSA and hosted by LRSA.",
-      "archived": false
+      "archived": false,
+      "displayOrder": 3
     },
     {
       "tag": "news",
@@ -166,7 +193,8 @@
       "location": "Agra, Uttar Pradesh",
       "body": "We are proud to announce that our skaters from Moradabad participated in the highly anticipated Run on Wheels 4.0 Marathon, held in the city of Agra. Every single skater who took to the track gave their absolute best and completed the marathon with great courage and determination.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 4
     },
     {
       "tag": "news",
@@ -175,7 +203,9 @@
       "location": "Summer Valley School, MORADABAD",
       "body": "Aryans International School stands at the top in Roller Speed Skating. The event took place at Summer Valley School, Moradabad.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 5,
+      "archived": true
     },
     {
       "tag": "news",
@@ -184,12 +214,39 @@
       "location": "S.S Children School, MORADABAD",
       "body": "Aryans International School won First Prize, while Golden Gate Public School and PMS Public School finished 2nd and 3rd respectively.",
       "linkText": "View Details",
-      "linkHref": "#"
+      "linkHref": "#",
+      "displayOrder": 6,
+      "archived": true
     }
   ],
   "highlights": [
     {
-      "wide": true,
+      "caption": "State Champions & Nationals Selection 2026",
+      "event": "12th UPRSA State Championship 2026",
+      "trophy": "🏆",
+      "date": "2026-05-11",
+      "images": [
+        "https://res.cloudinary.com/igjmhsju/image/upload/v1798627708/rsam_website/highlights/WhatsApp_Image_2026-10-29_at_5_48_08_PM_1798627707928_xine.jpg",
+        "https://res.cloudinary.com/igjmhsju/image/upload/v1798627718/rsam_website/highlights/WhatsApp_Image_2026-10-29_at_5_46_03_PM__1_1798627716994_naxu.jpg"
+      ],
+      "body": "Moradabad skaters won 9 medals (8 Silver, 1 Bronze) at the 12th UPRSA State Championship 2026 in Noida—led by Kanak Singh (3 Silver, selected for the 64th Nationals in Bengaluru), Atheera Chaudhary (2 Silver), Sanvi Singh (2 Silver), Alankrit Gupta (1 Silver), and Advika Bharadwaj (1 Bronze).",
+      "archived": false,
+      "wide": true
+    },
+    {
+      "caption": "UP State Selections 2026",
+      "event": "12th UPRSA State Championship 2026",
+      "trophy": "🏆",
+      "date": "2026-10-26",
+      "images": [
+        "https://res.cloudinary.com/igjmhsju/image/upload/v1798627676/rsam_website/highlights/WhatsApp_Image_2026-10-21_at_4_07_47_PM_1798627674544_hd8m.jpg"
+      ],
+      "body": "Skaters selected to represent Moradabad at the 12th UPRSA State Championship held at Devaswom Skating Track, Noida from October 20-25, 2026.",
+      "archived": false,
+      "wide": false
+    },
+    {
+      "wide": false,
       "date": "2026-05-10",
       "images": [
         "https://res.cloudinary.com/igjmhsju/image/upload/v1788797458/rsam_website/gallery/felicitaion_ceremony_dmr_2026/row-event.jpg",
@@ -200,7 +257,8 @@
       "trophy": "🌟",
       "event": "RUN ON WHEELS 4.0 SKATING MARATHON",
       "caption": "Moradabad Skaters Shine at Run on Wheels 4.0 Marathon, Agra",
-      "body": "We are proud to announce that our skaters from Moradabad participated in the highly anticipated Run on Wheels 4.0 Marathon, held in the city of Agra. Every single skater who took to the track gave their absolute best and completed the marathon with great courage and determination. Winning is not mandatory — but showing up, giving your all, and finishing strong always is. Our skaters proved exactly that. Each participant returned not just with memories of a remarkable event, but with invaluable experiences and learnings."
+      "body": "We are proud to announce that our skaters from Moradabad participated in the highly anticipated Run on Wheels 4.0 Marathon, held in the city of Agra. Every single skater who took to the track gave their absolute best and completed the marathon with great courage and determination. Winning is not mandatory — but showing up, giving your all, and finishing strong always is. Our skaters proved exactly that. Each participant returned not just with memories of a remarkable event, but with invaluable experiences and learnings.",
+      "archived": false
     },
     {
       "date": "2026-05-02",
@@ -405,6 +463,28 @@
     "autoOptimizeAfterDays": 7,
     "folders": [
       {
+        "folderId": "12th_state_championship_devaswom_2026",
+        "cloudinarySubfolder": "12th_state_championship_devaswom_2026",
+        "title": "12th State Championship 2026",
+        "category": "State Championship",
+        "date": "October 22-25, 2026",
+        "location": "Devaswom Skating Track, Noida",
+        "description": "",
+        "enabled": true,
+        "displayOrder": 1
+      },
+      {
+        "folderId": "4th_district_cum_trial_2026",
+        "cloudinarySubfolder": "4th_district_cum_trial_2026",
+        "title": "4th District Championship / Trial",
+        "category": "District Championship",
+        "date": "October 11, 2026",
+        "location": "Springfields School, New Moradabad",
+        "description": "",
+        "enabled": true,
+        "displayOrder": 2
+      },
+      {
         "folderId": "lko_uprsa_7th_2026",
         "cloudinarySubfolder": "rsam_website/events/lko_uprsa_7th_2026",
         "title": "7th UP Open State Championship",
@@ -412,8 +492,19 @@
         "location": "Central Academy, Lucknow",
         "category": "State Championship",
         "enabled": true,
-        "displayOrder": 1,
+        "displayOrder": 3,
         "description": "High-octane moments and victory celebrations from the UPRSA State Championship in Lucknow."
+      },
+      {
+        "folderId": "dmr_hospital_2026",
+        "cloudinarySubfolder": "dmr_hospital_2026",
+        "title": "Moradabad Skaters Felicitation at DMR Hospital",
+        "category": "Felicitation",
+        "date": "August 2026",
+        "location": "DMR Hospital, Moradabad",
+        "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
+        "enabled": true,
+        "displayOrder": 4
       },
       {
         "folderId": "felicitaion_ceremony_dmr_2026",
@@ -428,5 +519,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T07:59:33.064Z"
+  "lastUpdated": "2026-12-30T14:13:05.824Z"
 }

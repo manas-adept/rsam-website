@@ -1629,15 +1629,133 @@ app.post('/api/save-gallery-config', async (req, res) => {
   }
 });
 
+let githubConfigCache = { data: null, fetchedAt: 0 };
+const GITHUB_CONFIG_CACHE_TTL_MS = 15000;
+
+function getConfiguredGitHubToken(optionalToken) {
+  return String(
+    optionalToken ||
+    process.env.GITHUB_PAT ||
+    process.env.GITHUB_TOKEN ||
+    ''
+  ).trim();
+}
+
+async function fetchLatestSiteConfigFromGitHub(optionalToken, bypassCache = false) {
+  const ghToken = getConfiguredGitHubToken(optionalToken);
+  if (!ghToken) return { ok: false, reason: 'GITHUB_PAT not configured', sha: null, config: null };
+
+  const now = Date.now();
+  if (!bypassCache && githubConfigCache.data && (now - githubConfigCache.fetchedAt < GITHUB_CONFIG_CACHE_TTL_MS)) {
+    return { ok: true, sha: null, config: githubConfigCache.data, cached: true };
+  }
+
+  const repoOwner = process.env.GITHUB_REPO_OWNER || 'manas-adept';
+  const repoName = process.env.GITHUB_REPO_NAME || 'rsam-website';
+  const filePath = 'data/site-config.json';
+  const branch = process.env.GITHUB_BRANCH || 'main';
+  const getUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}?ref=${branch}`;
+
+  try {
+    const getRes = await fetch(getUrl, {
+      headers: {
+        'Authorization': `Bearer ${ghToken}`,
+        'Accept': 'application/vnd.github.v3+json',
+        'User-Agent': 'RSAM-Server-API'
+      }
+    });
+    if (!getRes.ok) {
+      return { ok: false, reason: `HTTP ${getRes.status}`, sha: null, config: null };
+    }
+    const fileData = await getRes.json();
+    let parsed = null;
+    if (fileData.content) {
+      try {
+        const decoded = Buffer.from(fileData.content, 'base64').toString('utf8');
+        parsed = JSON.parse(decoded);
+      } catch (parseErr) {
+        console.warn('[GitHub API Content Parse Warning]:', parseErr.message);
+      }
+    }
+    if (parsed && typeof parsed === 'object') {
+      githubConfigCache = { data: parsed, fetchedAt: Date.now() };
+    }
+    return { ok: true, sha: fileData.sha || null, config: parsed };
+  } catch (e) {
+    console.warn('[GitHub API Fetch Warning]:', e.message);
+    return { ok: false, reason: e.message, sha: null, config: null };
+  }
+}
+
+function resolveFinalSiteConfig(baseConfig, incomingConfig, meta = {}) {
+  const incoming = (incomingConfig && typeof incomingConfig === 'object') ? { ...incomingConfig } : {};
+  delete incoming._meta;
+
+  const explicitRemovals = (meta && meta.explicitRemovals) ? meta.explicitRemovals : {};
+  const isFullPublish = Boolean(meta && meta.isFullPublish);
+  const baseLastUpdatedMs = meta && meta.baseLastUpdated ? new Date(meta.baseLastUpdated).getTime() : 0;
+  const serverLastUpdatedMs = parseConfigTimestampMs(baseConfig);
+
+  // If the admin loaded the latest config and no concurrent edit occurred since then,
+  // trust the incoming full config so intentional deletions, edits, and order stick permanently.
+  if (isFullPublish && Number.isFinite(baseLastUpdatedMs) && baseLastUpdatedMs > 0 && serverLastUpdatedMs <= baseLastUpdatedMs) {
+    const clean = { ...incoming };
+    if (Array.isArray(clean.news)) clean.newsItems = clean.news;
+    else if (Array.isArray(clean.newsItems)) clean.news = clean.newsItems;
+    if (clean.gallery && Array.isArray(clean.gallery.folders)) {
+      const basePath = clean.gallery.cloudinaryBasePath || 'rsam_website/events';
+      clean.gallery = {
+        ...clean.gallery,
+        cloudinaryBasePath: basePath,
+        defaultItemsPerPage: clean.gallery.defaultItemsPerPage || 20,
+        autoOptimizeAfterDays: clean.gallery.autoOptimizeAfterDays || 7,
+        folders: clean.gallery.folders.map((f, i) => {
+          const folderId = f.folderId || f.name || `folder_${i + 1}`;
+          return {
+            ...f,
+            folderId,
+            cloudinarySubfolder: f.cloudinarySubfolder || (folderId.includes('/') ? folderId : `${basePath}/${folderId}`),
+            title: f.title || folderId,
+            date: f.date || 'Event Gallery',
+            location: f.location || 'Moradabad / UP',
+            category: f.category || 'Championship',
+            enabled: f.enabled !== false,
+            displayOrder: f.displayOrder || (i + 1),
+            description: f.description || ''
+          };
+        })
+      };
+    }
+    return clean;
+  }
+
+  // Otherwise (concurrent save, partial update, or missing base timestamp), merge safely.
+  return mergeSiteConfigsSafely(baseConfig, incoming, explicitRemovals);
+}
+
 /**
  * GET /api/site-config
- * Serves the newest live unified site configuration (fees, events, skinsuits, news, highlights, gallery, officials, ticker)
+ * Serves the newest live unified site configuration, checking GitHub first (15s cache)
+ * so Render restarts or stale ephemeral disk files NEVER serve outdated configs.
  */
-app.get('/api/site-config', (req, res) => {
+app.get('/api/site-config', async (req, res) => {
   try {
-    const data = readNewestSiteConfigFromDisk();
-    if (data && Object.keys(data).length > 0) {
-      return res.json({ success: true, config: data });
+    const diskData = readNewestSiteConfigFromDisk();
+    const ghToken = getConfiguredGitHubToken();
+    let chosen = (diskData && Object.keys(diskData).length > 0) ? diskData : null;
+
+    if (ghToken) {
+      const gh = await fetchLatestSiteConfigFromGitHub(ghToken, req.query.fresh === '1');
+      if (gh.ok && gh.config && Object.keys(gh.config).length > 0) {
+        if (!chosen || parseConfigTimestampMs(gh.config) >= parseConfigTimestampMs(chosen)) {
+          chosen = gh.config;
+          writeSiteConfigToDisk(gh.config);
+        }
+      }
+    }
+
+    if (chosen) {
+      return res.json({ success: true, config: chosen });
     }
     return res.status(404).json({ success: false, error: 'site-config.json not found' });
   } catch (err) {
@@ -1650,17 +1768,11 @@ let githubCommitQueue = Promise.resolve();
 
 /**
  * Commit data/site-config.json directly to GitHub Repository via REST API.
- * Serialized and merge-safe: ALWAYS fetches the latest file from GitHub first,
- * merges non-destructively (preserving previous entries unless explicitly removed),
- * and retries once on SHA conflict (HTTP 409).
+ * Serialized and GitHub-first: ALWAYS fetches the latest file from GitHub as the base
+ * (never polluting GitHub with stale ephemeral disk state) and retries once on SHA conflict (409).
  */
-async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals = {}, retryCount = 0) {
-  const ghToken = String(
-    optionalToken ||
-    process.env.GITHUB_PAT ||
-    process.env.GITHUB_TOKEN ||
-    ''
-  ).trim();
+async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, meta = {}, retryCount = 0) {
+  const ghToken = getConfiguredGitHubToken(optionalToken);
 
   if (!ghToken) {
     console.log('[GitHub Auto-Sync] GITHUB_PAT environment variable not set on server. Skipping direct GitHub commit.');
@@ -1672,40 +1784,13 @@ async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, e
   const filePath = 'data/site-config.json';
   const branch = process.env.GITHUB_BRANCH || 'main';
 
-  const getUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${filePath}?ref=${branch}`;
+  const latest = await fetchLatestSiteConfigFromGitHub(ghToken, true);
+  const currentSha = latest.sha;
+  const githubConfig = (latest.ok && latest.config) ? latest.config : {};
 
-  let currentSha = null;
-  let githubConfig = {};
-  try {
-    const getRes = await fetch(getUrl, {
-      headers: {
-        'Authorization': `Bearer ${ghToken}`,
-        'Accept': 'application/vnd.github.v3+json',
-        'User-Agent': 'RSAM-Server-API'
-      }
-    });
-    if (getRes.ok) {
-      const fileData = await getRes.json();
-      currentSha = fileData.sha;
-      if (fileData.content) {
-        try {
-          const decoded = Buffer.from(fileData.content, 'base64').toString('utf8');
-          githubConfig = JSON.parse(decoded);
-        } catch (parseErr) {
-          console.warn('[GitHub API Content Parse Warning]:', parseErr.message);
-        }
-      }
-    }
-  } catch (e) {
-    console.warn('[GitHub API SHA Fetch Warning]:', e.message);
-  }
-
-  // Merge incoming changes onto the LATEST GitHub config so stale disk state can NEVER wipe existing entries
-  const finalConfig = mergeSiteConfigsSafely(githubConfig, incomingConfig, explicitRemovals);
+  // Use the LATEST GitHub config as the base so stale disk state can NEVER resurrect deleted entries
+  const finalConfig = resolveFinalSiteConfig(githubConfig, incomingConfig, meta);
   finalConfig.lastUpdated = new Date().toISOString();
-
-  // Keep local server disk copies in exact sync with what is committed to GitHub
-  writeSiteConfigToDisk(finalConfig);
 
   const jsonStr = JSON.stringify(finalConfig, null, 2);
   const contentBase64 = Buffer.from(jsonStr, 'utf8').toString('base64');
@@ -1736,8 +1821,8 @@ async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, e
     const putResult = await putRes.json();
 
     if (putRes.status === 409 && retryCount < 1) {
-      console.warn('[GitHub Auto-Sync] SHA conflict (409); re-fetching latest GitHub config and retrying merge...');
-      return commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals, retryCount + 1);
+      console.warn('[GitHub Auto-Sync] SHA conflict (409); re-fetching latest GitHub config and retrying...');
+      return commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, meta, retryCount + 1);
     }
 
     if (!putRes.ok) {
@@ -1745,7 +1830,11 @@ async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, e
       return { success: false, error: putResult.message || 'GitHub commit failed', githubResponse: putResult };
     }
 
-    console.log(`[GitHub Auto-Sync] Successfully committed merged data/site-config.json to GitHub! Commit SHA: ${putResult.commit ? putResult.commit.sha : 'success'}`);
+    // Only update local disk & cache AFTER GitHub accepts the commit
+    githubConfigCache = { data: finalConfig, fetchedAt: Date.now() };
+    writeSiteConfigToDisk(finalConfig);
+
+    console.log(`[GitHub Auto-Sync] Successfully committed data/site-config.json to GitHub! Commit SHA: ${putResult.commit ? putResult.commit.sha : 'success'}`);
     return { success: true, commit: putResult.commit, config: finalConfig };
   } catch (err) {
     console.error('[GitHub Auto-Sync Error]:', err.message);
@@ -1753,9 +1842,12 @@ async function commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, e
   }
 }
 
-function commitSiteConfigToGitHub(incomingConfig, optionalToken, explicitRemovals = {}) {
+function commitSiteConfigToGitHub(incomingConfig, optionalToken, meta = {}) {
+  const normalizedMeta = (meta && (meta.explicitRemovals || 'isFullPublish' in meta || 'baseLastUpdated' in meta))
+    ? meta
+    : { explicitRemovals: meta || {} };
   const run = githubCommitQueue.then(() =>
-    commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, explicitRemovals)
+    commitSiteConfigToGitHubInternal(incomingConfig, optionalToken, normalizedMeta)
   );
   githubCommitQueue = run.catch(() => {});
   return run;
@@ -1763,7 +1855,8 @@ function commitSiteConfigToGitHub(incomingConfig, optionalToken, explicitRemoval
 
 /**
  * POST /api/save-site-config
- * Updates live unified site configuration non-destructively across server and syncs to client files & GitHub repository
+ * Updates live unified site configuration using GitHub as the source of truth when GITHUB_PAT is set
+ * so stale Render disk files NEVER resurrect deleted entries or roll back recent updates.
  */
 app.post('/api/save-site-config', async (req, res) => {
   try {
@@ -1772,28 +1865,47 @@ app.post('/api/save-site-config', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid configuration object provided.' });
     }
 
-    const explicitRemovals = (rawBody._meta && rawBody._meta.explicitRemovals) ? rawBody._meta.explicitRemovals : {};
+    const meta = (rawBody._meta && typeof rawBody._meta === 'object') ? rawBody._meta : {};
     const newConfig = { ...rawBody };
     delete newConfig._meta;
 
-    const currentConfig = readNewestSiteConfigFromDisk();
-    const mergedConfig = mergeSiteConfigsSafely(currentConfig, newConfig, explicitRemovals);
-    mergedConfig.lastUpdated = new Date().toISOString();
+    const ghToken = getConfiguredGitHubToken();
+    if (ghToken) {
+      // GitHub-first: send clean incoming config (NOT polluted by stale local disk!)
+      const ghResult = await commitSiteConfigToGitHub(newConfig, ghToken, meta);
+      if (ghResult && ghResult.success) {
+        console.log('[Site Config] Updated data/site-config.json directly against GitHub & synced disk.');
+        return res.json({
+          success: true,
+          message: 'data/site-config.json updated and committed to GitHub!',
+          githubSynced: true,
+          config: ghResult.config
+        });
+      }
+      // GitHub commit failed — fall back to disk save with clear warning
+      const fallbackBase = readNewestSiteConfigFromDisk();
+      const fallbackConfig = resolveFinalSiteConfig(fallbackBase, newConfig, meta);
+      fallbackConfig.lastUpdated = new Date().toISOString();
+      writeSiteConfigToDisk(fallbackConfig);
+      return res.json({
+        success: true,
+        message: `Saved on server disk. GitHub Sync warning: ${(ghResult && (ghResult.error || ghResult.reason)) || 'Unknown error'}`,
+        githubSynced: false,
+        config: fallbackConfig
+      });
+    }
 
+    const currentConfig = readNewestSiteConfigFromDisk();
+    const mergedConfig = resolveFinalSiteConfig(currentConfig, newConfig, meta);
+    mergedConfig.lastUpdated = new Date().toISOString();
     writeSiteConfigToDisk(mergedConfig);
 
-    // Wait briefly or trigger background merge-safe commit to GitHub repository if GITHUB_PAT is set
-    const ghResult = await commitSiteConfigToGitHub(mergedConfig, null, explicitRemovals);
-    const finalConfig = (ghResult && ghResult.config) ? ghResult.config : mergedConfig;
-
-    console.log('[Site Config] Safely updated data/site-config.json for all users (previous entries preserved).');
+    console.log('[Site Config] Safely updated data/site-config.json on server disk (GITHUB_PAT not configured).');
     return res.json({
       success: true,
-      message: ghResult && ghResult.success
-        ? 'data/site-config.json safely merged, updated, and committed to GitHub!'
-        : 'data/site-config.json safely merged and updated on server.',
-      githubSynced: !!(ghResult && ghResult.success),
-      config: finalConfig
+      message: 'data/site-config.json updated on server.',
+      githubSynced: false,
+      config: mergedConfig
     });
   } catch (err) {
     console.error('[Save Site Config Error]:', err.message);
@@ -1829,6 +1941,10 @@ app.post('/api/sync-github-config', async (req, res) => {
       ? newConfig._meta.explicitRemovals
       : (req.body._meta && req.body._meta.explicitRemovals ? req.body._meta.explicitRemovals : {});
 
+    const rawMeta = (newConfig._meta && typeof newConfig._meta === 'object')
+      ? newConfig._meta
+      : ((req.body._meta && typeof req.body._meta === 'object') ? req.body._meta : { explicitRemovals });
+
     // Clean authentication/meta fields from config object
     delete newConfig.secretKey;
     delete newConfig.apiKey;
@@ -1844,39 +1960,46 @@ app.post('/api/sync-github-config', async (req, res) => {
       });
     }
 
-    const currentConfig = readNewestSiteConfigFromDisk();
-    const mergedConfig = mergeSiteConfigsSafely(currentConfig, newConfig, explicitRemovals);
-    mergedConfig.lastUpdated = new Date().toISOString();
-
-    writeSiteConfigToDisk(mergedConfig);
-
     // Extract GitHub Token
-    const ghToken = String(
-      process.env.GITHUB_PAT ||
-      process.env.GITHUB_TOKEN ||
+    const ghToken = getConfiguredGitHubToken(
       req.headers['x-github-token'] ||
       req.body.githubToken ||
-      req.body.token ||
-      ''
-    ).trim();
+      req.body.token
+    );
 
-    const ghResult = await commitSiteConfigToGitHub(mergedConfig, ghToken, explicitRemovals);
-    const finalConfig = (ghResult && ghResult.config) ? ghResult.config : mergedConfig;
-
-    if (!ghResult.success) {
+    if (ghToken) {
+      const ghResult = await commitSiteConfigToGitHub(newConfig, ghToken, rawMeta);
+      if (ghResult && ghResult.success) {
+        return res.json({
+          success: true,
+          localOnly: false,
+          message: 'data/site-config.json updated and committed to GitHub!',
+          commit: ghResult.commit,
+          config: ghResult.config
+        });
+      }
+      const fallbackBase = readNewestSiteConfigFromDisk();
+      const fallbackConfig = resolveFinalSiteConfig(fallbackBase, newConfig, rawMeta);
+      fallbackConfig.lastUpdated = new Date().toISOString();
+      writeSiteConfigToDisk(fallbackConfig);
       return res.json({
         success: true,
         localOnly: true,
         message: `data/site-config.json updated locally on server disk. GitHub Sync: ${ghResult.reason || ghResult.error || 'Failed to sync to GitHub'}`,
-        config: finalConfig
+        config: fallbackConfig
       });
     }
 
+    const currentConfig = readNewestSiteConfigFromDisk();
+    const mergedConfig = resolveFinalSiteConfig(currentConfig, newConfig, rawMeta);
+    mergedConfig.lastUpdated = new Date().toISOString();
+    writeSiteConfigToDisk(mergedConfig);
+
     return res.json({
       success: true,
-      message: 'data/site-config.json updated locally and committed to GitHub repository! Netlify deployment triggered.',
-      commit: ghResult.commit ? { sha: ghResult.commit.sha, html_url: ghResult.commit.html_url } : null,
-      config: finalConfig
+      localOnly: true,
+      message: 'data/site-config.json updated locally on server disk. GitHub Sync: GITHUB_PAT not configured',
+      config: mergedConfig
     });
 
   } catch (err) {

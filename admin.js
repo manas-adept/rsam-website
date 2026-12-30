@@ -489,6 +489,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  let loadedBaseLastUpdated = null;
+  let isBatchPublishing = false;
+
   async function fetchSiteConfigInAdmin() {
     try {
       const cacheBust = `?v=${Date.now()}`;
@@ -510,6 +513,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (chosen) {
         if (Array.isArray(chosen.news)) chosen.newsItems = chosen.news;
         else if (Array.isArray(chosen.newsItems)) chosen.news = chosen.newsItems;
+        loadedBaseLastUpdated = chosen.lastUpdated || null;
         window.LIVE_SITE_CONFIG = chosen;
         syncLocalStorageFromSiteConfig(chosen);
       }
@@ -569,12 +573,22 @@ document.addEventListener("DOMContentLoaded", () => {
     syncLocalStorageFromSiteConfig(partialConfig);
 
     if (options.isBatchPublish === true) {
+      if (isBatchPublishing) return;
+      isBatchPublishing = true;
+      const pubBtn = document.getElementById("batchPublishBtn");
+      if (pubBtn) {
+        pubBtn.disabled = true;
+        pubBtn.style.opacity = "0.6";
+        pubBtn.style.cursor = "wait";
+      }
       const baseUrl = getAdminApiBaseUrl();
       try {
         const payload = {
           ...window.LIVE_SITE_CONFIG,
           _meta: {
-            explicitRemovals: serializeExplicitRemovals()
+            explicitRemovals: serializeExplicitRemovals(),
+            isFullPublish: true,
+            baseLastUpdated: loadedBaseLastUpdated
           }
         };
         const res = await fetch(`${baseUrl}/api/save-site-config`, {
@@ -586,6 +600,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (res.ok && data && data.success) {
           if (data.config) {
             window.LIVE_SITE_CONFIG = data.config;
+            loadedBaseLastUpdated = data.config.lastUpdated || loadedBaseLastUpdated;
             syncLocalStorageFromSiteConfig(data.config);
           }
           resetExplicitRemovals();
@@ -605,9 +620,9 @@ document.addEventListener("DOMContentLoaded", () => {
           renderAdminGalleryFolders();
           updateAdminTabBadges();
           if (data.githubSynced === false) {
-            notify("✓ Saved on server (previous entries preserved). Note: GitHub auto-sync is not configured on server (GITHUB_PAT missing).", "success");
+            notify("✓ Saved on server. Note: GitHub auto-sync is not configured on server (GITHUB_PAT missing).", "success");
           } else {
-            notify("✓ All admin changes safely merged, published live & synced to GitHub in 1 single commit!", "success");
+            notify("✓ All admin changes published live & synced to GitHub in 1 single commit!", "success");
           }
         } else {
           notify("⚠️ Saved in browser, but server sync warning: " + ((data && data.error) || "Unknown error"), "error");
@@ -615,6 +630,13 @@ document.addEventListener("DOMContentLoaded", () => {
       } catch (e) {
         console.warn("Backend save-site-config fetch warning:", e);
         notify("⚠️ Saved in browser, but server connection warning.", "error");
+      } finally {
+        isBatchPublishing = false;
+        if (pubBtn) {
+          pubBtn.disabled = false;
+          pubBtn.style.opacity = "1";
+          pubBtn.style.cursor = "pointer";
+        }
       }
     } else {
       markDraftUnsaved(categoryTag);
