@@ -489,8 +489,19 @@
         "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
         "enabled": true,
         "displayOrder": 4
+      },
+      {
+        "folderId": "felicitaion_ceremony_dmr_2026",
+        "cloudinarySubfolder": "rsam_website/events/felicitaion_ceremony_dmr_2026",
+        "title": "Moradabad Skaters Felicitation at DMR Hospital",
+        "date": "August 2026",
+        "location": "DMR Hospital, Moradabad",
+        "category": "Felicitation",
+        "enabled": true,
+        "displayOrder": 2,
+        "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists."
       }
     ]
   },
-  "lastUpdated": "2026-12-30T10:58:23.866Z"
+  "lastUpdated": "2026-12-30T14:09:09.298Z"
 }
