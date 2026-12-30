@@ -405,6 +405,17 @@
     "autoOptimizeAfterDays": 7,
     "folders": [
       {
+        "folderId": "4th_district_cum_trial_2026",
+        "cloudinarySubfolder": "4th_district_cum_trial_2026",
+        "title": "4th District Championship / Trial",
+        "category": "District Championship",
+        "date": "October 11, 2026",
+        "location": "Springfields School, New Moradabad",
+        "description": "",
+        "enabled": true,
+        "displayOrder": 1
+      },
+      {
         "folderId": "lko_uprsa_7th_2026",
         "cloudinarySubfolder": "rsam_website/events/lko_uprsa_7th_2026",
         "title": "7th UP Open State Championship",
@@ -424,7 +435,7 @@
         "location": "DMR Hospital, Moradabad",
         "description": "Special felicitation ceremony hosted at DMR Hospital honoring state championship medalists.",
         "enabled": true,
-        "displayOrder": 2
+        "displayOrder": 3
       },
       {
         "folderId": "felicitaion_ceremony_dmr_2026",
@@ -439,5 +450,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T09:15:27.875Z"
+  "lastUpdated": "2026-12-30T09:16:21.444Z"
 }
