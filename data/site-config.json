@@ -27,7 +27,7 @@
       "image": "https://res.cloudinary.com/igjmhsju/image/upload/v1797256747/2winter_y66j9h.jpg",
       "description": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
       "body": "2nd Winter Skate Championship 2026 is going to held in S.S Children Academy, Kanth road, Moradabad. BGet ready to show off your best!",
-      "showOnTicker": true,
+      "showOnTicker": false,
       "showDeadlineOnTicker": false,
       "isRegistrationActive": false,
       "archived": false
@@ -51,7 +51,7 @@
       "description": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "body": "Official 4th District Championship cum State trial for all age groups & disciplines in Moradabad.",
       "showOnTicker": false,
-      "isRegistrationActive": true,
+      "isRegistrationActive": false,
       "archived": false
     },
     {
@@ -495,5 +495,5 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T10:42:01.760Z"
+  "lastUpdated": "2026-12-30T10:46:21.231Z"
 }
