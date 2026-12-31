@@ -2927,8 +2927,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function renderDownloadModalFields(item = null) {
     const d = item || {};
-    const cats = ["Circular", "Entry Form", "Rules & Syllabus", "Schedule", "Results", "General"];
-    const currentCat = d.category || "Circular";
+    const cats = ["Certificates", "Entry Form", "General", "Results", "Rules & Regulations"];
+    const currentCat = d.category || cats[0];
     const catOptions = cats.includes(currentCat)
       ? cats.map(c => `<option value="${escapeAttr(c)}" ${c === currentCat ? 'selected' : ''}>${escapeAttr(c)}</option>`).join("")
       : `<option value="${escapeAttr(currentCat)}" selected>${escapeAttr(currentCat)}</option>` + cats.map(c => `<option value="${escapeAttr(c)}">${escapeAttr(c)}</option>`).join("");
@@ -2940,7 +2940,7 @@ document.addEventListener("DOMContentLoaded", () => {
         <div class="form-group"><label>Date</label><input type="text" id="mDlDate" value="${escapeAttr(d.date)}" placeholder="e.g. Dec 2026" /></div>
       </div>
       <div class="form-group">
-        <label>Upload PDF / File to Cloudinary</label>
+        <label>Upload PDF / File to Cloudinary (<code>rsam_website/downloads</code>)</label>
         <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
           <input type="file" id="mDlFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg" style="flex:1;" />
           <button type="button" class="btn-dash-action" id="mDlUploadBtn">Upload to Cloudinary</button>

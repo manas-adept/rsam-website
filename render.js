@@ -980,7 +980,7 @@ function renderDownloads() {
   if (!CONFIG.sections.downloads || !CONFIG.sections.downloads.enabled) return;
 
   const items = getActiveDownloads();
-  const categories = ['All', ...Array.from(new Set(items.map(d => String(d.category || 'General').trim()).filter(Boolean)))];
+  const categories = ['All', ...Array.from(new Set(items.map(d => String(d.category || 'General').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
   if (!categories.includes(downloadsActiveCategory)) downloadsActiveCategory = 'All';
 
   const filtered = downloadsActiveCategory === 'All'
