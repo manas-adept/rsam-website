@@ -322,72 +322,25 @@ function populateCoachDropdown(list) {
 
 async function loadExistingCoachesList() {
   if (!coachNameSelect) return;
-  const collected = [];
-
-  // Optional curated list from site-config.json if present
-  if (window.LIVE_SITE_CONFIG && Array.isArray(window.LIVE_SITE_CONFIG.coaches)) {
-    collected.push(...window.LIVE_SITE_CONFIG.coaches);
-  }
-
   const sheetUrl = (window.ENV_CONFIG && window.ENV_CONFIG.sheetUrl) || (typeof SHEET_URL !== "undefined" ? SHEET_URL : "");
-  const baseUrl = (window.ENV_CONFIG && window.ENV_CONFIG.backendUrl) || "";
+  let coaches = [];
 
-  let loadedFromSheet = false;
+  // Strictly fetch live from the "Coach List" worksheet via Apps Script (no stale Registrations fallback)
   if (sheetUrl) {
     try {
-      const res = await fetch(`${sheetUrl}?action=get_coaches`);
+      const res = await fetch(`${sheetUrl}?action=get_coaches&t=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
         const data = await res.json();
-        if (data && data.status === "ok" && Array.isArray(data.coaches) && data.coaches.length > 0) {
-          collected.push(...data.coaches);
-          loadedFromSheet = true;
+        if (data && data.status === "ok" && Array.isArray(data.coaches)) {
+          coaches = data.coaches;
         }
       }
-    } catch (e) {}
-
-    // Fallback to existing fetch_all_contacts endpoint (works even before Apps Script redeploy)
-    if (!loadedFromSheet) {
-      try {
-        const res = await fetch(`${sheetUrl}?action=fetch_all_contacts`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.status === "ok" && Array.isArray(data.sheets)) {
-            data.sheets.forEach(sh => {
-              if (!String(sh.sheetName || "").toLowerCase().includes("registrations")) return;
-              (sh.records || []).forEach(rec => {
-                if (rec && rec.coachName) {
-                  collected.push({ name: rec.coachName, mobile: rec.coachMobile || "" });
-                }
-              });
-            });
-            loadedFromSheet = collected.length > 0;
-          }
-        }
-      } catch (e) {}
+    } catch (e) {
+      console.warn("[Coach List Fetch Warning]", e);
     }
   }
 
-  // Secondary fallback via Express backend proxy
-  if (!loadedFromSheet && baseUrl) {
-    try {
-      const res = await fetch(`${baseUrl}/api/fetch-contacts`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.status === "ok" && Array.isArray(data.sheets)) {
-          data.sheets.forEach(sh => {
-            if (!String(sh.sheetName || "").toLowerCase().includes("registrations")) return;
-            (sh.records || []).forEach(rec => {
-              if (rec && rec.coachName) {
-                collected.push({ name: rec.coachName, mobile: rec.coachMobile || "" });
-              }
-            });
-          });
-        }
-      }
-    } catch (e) {}
-  }
-
-  populateCoachDropdown(collected);
+  populateCoachDropdown(coaches);
 }
 
 if (coachNameSelect) {

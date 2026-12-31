@@ -393,48 +393,56 @@ function doGet(e) {
     }
 
     if (action === "get_coaches") {
-      const coachMap = {};
+      // Strictly read live from the "Coach List" worksheet so additions & deletions reflect immediately
+      const coachSheet = ss.getSheetByName("Coach List")
+        || ss.getSheets().find(s => String(s.getName() || "").trim().toLowerCase() === "coach list");
+
+      if (!coachSheet) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "ok",
+          source: "Coach List",
+          missing: true,
+          count: 0,
+          coaches: []
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      const data = coachSheet.getDataRange().getValues();
+      const coaches = [];
+      const seen = {};
       const ignored = { "n/a": 1, "na": 1, "none": 1, "nil": 1, "self": 1, "other": 1, "other / self": 1, "other/self": 1, "-": 1 };
-      const allSheets = ss.getSheets();
-      for (let s = 0; s < allSheets.length; s++) {
-        const sheet = allSheets[s];
-        const sName = String(sheet.getName() || "").toLowerCase();
-        if (!sName.includes("registrations")) continue;
-        const data = sheet.getDataRange().getValues();
-        if (data.length <= 1) continue;
+
+      if (data.length > 0) {
         const headers = data[0].map(h => String(h || "").trim().toLowerCase());
-        const nameIdx = headers.findIndex(h => h.includes("coach name") || h.includes("coach's name"));
-        const mobIdx = headers.findIndex(h => h.includes("coach mobile") || h.includes("coach contact") || h.includes("coach phone"));
-        if (nameIdx === -1) continue;
-        for (let r = 1; r < data.length; r++) {
+        let nameIdx = headers.findIndex(h => h.includes("coach name") || h.includes("coach's name") || h === "name" || h === "coach");
+        let mobIdx = headers.findIndex(h => h.includes("contact") || h.includes("mobile") || h.includes("phone") || h.includes("number"));
+
+        // Determine if row 0 is a header row or actual data
+        const hasHeaderRow = nameIdx !== -1 || mobIdx !== -1;
+        const startRow = hasHeaderRow ? 1 : 0;
+        if (nameIdx === -1) nameIdx = 0;
+        if (mobIdx === -1) mobIdx = 1;
+
+        for (let r = startRow; r < data.length; r++) {
           const rawName = String(data[r][nameIdx] || "").trim().replace(/\s+/g, " ");
           const key = rawName.toLowerCase();
-          if (!rawName || rawName.length < 2 || ignored[key]) continue;
-          const rawMob = mobIdx !== -1 ? String(data[r][mobIdx] || "").replace(/^'/, "").replace(/\D/g, "").slice(-10) : "";
-          if (!coachMap[key]) {
-            coachMap[key] = { name: rawName, mobileCounts: {}, lastMobile: "" };
-          }
-          if (rawMob.length === 10) {
-            coachMap[key].mobileCounts[rawMob] = (coachMap[key].mobileCounts[rawMob] || 0) + 1;
-            coachMap[key].lastMobile = rawMob;
-          }
+          if (!rawName || ignored[key] || seen[key]) continue;
+          const rawMob = mobIdx < data[r].length
+            ? String(data[r][mobIdx] || "").replace(/^'/, "").replace(/\D/g, "").slice(-10)
+            : "";
+          seen[key] = true;
+          coaches.push({
+            name: rawName,
+            mobile: rawMob.length === 10 ? rawMob : ""
+          });
         }
       }
-      const coaches = Object.keys(coachMap).map(k => {
-        const entry = coachMap[k];
-        let bestMob = entry.lastMobile || "";
-        let bestCount = -1;
-        Object.keys(entry.mobileCounts).forEach(m => {
-          if (entry.mobileCounts[m] > bestCount || (entry.mobileCounts[m] === bestCount && m === entry.lastMobile)) {
-            bestCount = entry.mobileCounts[m];
-            bestMob = m;
-          }
-        });
-        return { name: entry.name, mobile: bestMob };
-      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      coaches.sort((a, b) => a.name.localeCompare(b.name));
 
       return ContentService.createTextOutput(JSON.stringify({
         status: "ok",
+        source: "Coach List",
         count: coaches.length,
         coaches: coaches
       })).setMimeType(ContentService.MimeType.JSON);
