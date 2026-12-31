@@ -7,33 +7,46 @@ function initInteractions() {
 
   /* ── Navbar scroll & mobile drawer (Document Event Delegation) ── */
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let scrollRafId = null;
-  function updateStudioScrollEffects() {
-    scrollRafId = null;
+  let skateParallaxRaf = null;
+  let skateMouseX = 0;
+  let skateMouseY = 0;
+
+  function applyHeroSkateParallax() {
+    skateParallaxRaf = null;
     const y = window.scrollY || 0;
     const navbar = document.getElementById('navbar');
     const scrollHint = document.querySelector('.hero-scroll-hint');
-    if (navbar) navbar.classList.toggle('scrolled', y > 40);
+    if (navbar) navbar.classList.toggle('scrolled', y > 50);
     if (scrollHint) scrollHint.classList.toggle('hidden', y > 80);
     updateActiveNavLink();
 
     if (!prefersReducedMotion) {
-      const skateImg = document.getElementById('studioSkateImg');
+      const skateImg = document.getElementById('heroSkateImg');
       const heroEl = document.getElementById('home');
       if (skateImg && heroEl) {
         const progress = Math.min(1, Math.max(0, y / Math.max(1, heroEl.offsetHeight)));
-        const tx = progress * -22;
-        const ty = progress * 44;
-        const rot = progress * -5.5;
+        const tx = progress * -26 + skateMouseX * 14;
+        const ty = progress * 56 + skateMouseY * 10;
+        const rot = progress * -7 + skateMouseX * 2.5;
         const sc = 1 + progress * 0.08;
         skateImg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
       }
     }
   }
+
   window.addEventListener('scroll', () => {
-    if (scrollRafId === null) scrollRafId = requestAnimationFrame(updateStudioScrollEffects);
+    if (skateParallaxRaf === null) skateParallaxRaf = requestAnimationFrame(applyHeroSkateParallax);
   }, { passive: true });
-  updateStudioScrollEffects();
+
+  if (!prefersReducedMotion) {
+    document.addEventListener('mousemove', (e) => {
+      if (window.scrollY > window.innerHeight) return;
+      skateMouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      skateMouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+      if (skateParallaxRaf === null) skateParallaxRaf = requestAnimationFrame(applyHeroSkateParallax);
+    }, { passive: true });
+  }
+  applyHeroSkateParallax();
 
   function ensureNavElementsPortaled() {
     const navLinks = document.getElementById('navLinks');

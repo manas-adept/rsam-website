@@ -390,21 +390,19 @@ function renderNavbar() {
 function renderHero() {
   if (!CONFIG.sections.hero.enabled) return;
 
-  const { hero, about } = CONFIG;
-  const stats = (about && Array.isArray(about.stats)) ? about.stats : [
-    { value: 250, unit: "+", label: "Registered Athletes" },
-    { value: 30,  unit: "+", label: "Championships" },
-    { value: 100, unit: "+", label: "Medals Won" }
-  ];
+  const { hero } = CONFIG;
+  const ctaButtons = hero.cta.map(b =>
+    `<a href="${b.href}" class="btn-${b.style}">${b.label}</a>`
+  ).join("");
 
-  // Collect all images from highlights marked for homepage carousel (if any)
+  // Collect all images from highlights marked for homepage carousel
   const carouselImages = (window.HIGHLIGHTS || [])
     .filter(h => h.homepage_carousel)
     .flatMap(h => Array.isArray(h.images) ? h.images : [h.images])
     .filter(Boolean);
 
-  const heroVisualHTML = carouselImages.length ? `
-    <div class="hero-carousel studio-hero-carousel" id="heroCarousel">
+  const carouselHTML = carouselImages.length ? `
+    <div class="hero-carousel" id="heroCarousel">
       <div class="hero-carousel-track" id="heroCarouselTrack">
         ${carouselImages.map((src, i) => `
           <div class="hero-carousel-slide${i === 0 ? ' active' : ''}">
@@ -415,85 +413,48 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="studio-hero-visual" id="studioHeroVisual" aria-hidden="true">
-      <img
-        src="assets/branding/hero-speed-skate.jpg"
-        alt="Aerodynamic RSAM inline speed skate"
-        class="studio-skate-img"
-        id="studioSkateImg"
-        loading="eager"
-        decoding="async"
-        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';this.classList.add('is-fallback');}"
-      />
-      <div class="studio-skate-shadow"></div>
+    <div class="hero-skate-stage" id="heroSkateStage" aria-hidden="true">
+      <div class="hero-skate-halo"></div>
+      <div class="hero-skate-float">
+        <img
+          src="assets/branding/hero-speed-skate-cutout.png"
+          alt="RSAM inline speed skate"
+          class="hero-skate-img"
+          id="heroSkateImg"
+          loading="eager"
+          decoding="async"
+          onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
+        />
+      </div>
+      <div class="hero-skate-shadow"></div>
     </div>`;
 
-  const s0 = stats[0] || { value: 250, unit: "+", label: "Registered Athletes" };
-  const s1 = stats[1] || { value: 30, unit: "+", label: "Championships" };
-  const s2 = stats[2] || { value: 100, unit: "+", label: "Medals Won" };
-
   mount("app-hero", `
-    <section class="hero studio-hero" id="home">
-      <div class="studio-hero-stage">
-        <div class="studio-hero-bg" aria-hidden="true"></div>
-        <div class="container studio-hero-grid">
-          <div class="studio-hero-copy">
-            <span class="studio-kicker">
-              <span class="studio-kicker-dot" aria-hidden="true"></span>
-              ${hero.badge}
-            </span>
-            <h1 class="studio-hero-title">
-              <span>BUILT</span>
-              <span>FOR</span>
-              <span class="studio-title-accent">SPEED</span>
-            </h1>
-            <p class="studio-hero-desc">${hero.description}</p>
-            <div class="studio-hero-actions">
-              <a href="register.html" class="studio-btn-primary">
-                <span>Register Now</span>
-                <span aria-hidden="true">→</span>
-              </a>
-              <a href="#news" class="studio-btn-text">Explore Updates</a>
-            </div>
-          </div>
-          ${heroVisualHTML}
-        </div>
-        <div class="studio-scroll-dots" aria-hidden="true">
-          <span class="active"></span><span></span><span></span><span></span>
-        </div>
+    <section class="hero" id="home">
+      <div class="hero-ambient-bg" aria-hidden="true">
+        <div class="hero-glow hero-glow--blue"></div>
+        <div class="hero-glow hero-glow--pink"></div>
+        <div class="hero-grid-lines"></div>
+        <div class="hero-vignette"></div>
       </div>
 
-      <div class="studio-hero-strip" role="region" aria-label="RSAM Key Highlights">
-        <div class="container studio-strip-grid">
-          <div class="studio-strip-item">
-            <i class="fa-solid fa-users" aria-hidden="true"></i>
-            <div>
-              <strong>${s0.value}${s0.unit} ${s0.label.toUpperCase()}</strong>
-              <span>Active district skating roster</span>
-            </div>
-          </div>
-          <div class="studio-strip-item">
-            <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-            <div>
-              <strong>${s1.value}${s1.unit} ${s1.label.toUpperCase()}</strong>
-              <span>District, state &amp; open meets</span>
-            </div>
-          </div>
-          <div class="studio-strip-item">
-            <i class="fa-solid fa-medal" aria-hidden="true"></i>
-            <div>
-              <strong>${s2.value}${s2.unit} ${s2.label.toUpperCase()}</strong>
-              <span>State &amp; national podium finishes</span>
-            </div>
-          </div>
-          <div class="studio-strip-item">
-            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
-            <div>
-              <strong>UPRSA · RSFI</strong>
-              <span>Official district governing body</span>
-            </div>
-          </div>
+      <div class="hero-inner">
+        <div class="hero-content">
+          <div class="hero-badge">${hero.badge}</div>
+          <h1 class="hero-title">
+            <span class="word-roll">${hero.titleLine1}</span>
+            <br/>
+            <span class="hero-name">${hero.titleLine2}</span>
+          </h1>
+          <p class="hero-desc">${hero.description}</p>
+          <div class="hero-cta">${ctaButtons}</div>
         </div>
+        ${carouselHTML}
+      </div>
+
+      <div class="hero-scroll-hint">
+        <div class="scroll-dot"></div>
+        <span>Scroll to explore</span>
       </div>
     </section>
   `);
@@ -558,27 +519,45 @@ function renderAbout() {
 function renderOfficials() {
   if (!CONFIG.sections.officials.enabled) return;
 
-  function officialCard(o, i) {
+  function officialCard(o, i, isCompact = false) {
+    const cls = o.designationClass || 'member';
+    if (isCompact) {
+      return `
+        <article class="ref-roster-card fade-in" style="--card-i:${i}">
+          <div class="ref-avatar-ring ${cls}">
+            <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
+            <div class="photo-fallback"><i class="fa-solid fa-user" aria-hidden="true"></i></div>
+          </div>
+          <div class="ref-info">
+            <h4 class="oc-name official-name">${escapeHTML(o.name)}</h4>
+            ${o.degrees ? `<p class="ref-degrees">${escapeHTML(o.degrees)}</p>` : ""}
+            <span class="ref-role-pill ${cls}">${escapeHTML(o.designation)}</span>
+          </div>
+        </article>
+      `;
+    }
     return `
-      <div class="official-card fade-in">
-        <div class="oc-rhombus-wrap" style="--card-i:${i}">
-          <div class="oc-rhombus ${o.designationClass || 'member'}">
-            <img src="${o.photo}" alt="${o.name}" loading="lazy" decoding="async"
+      <article class="exec-roster-card fade-in" style="--card-i:${i}">
+        <span class="exec-card-accent ${cls}" aria-hidden="true"></span>
+        <div class="exec-portrait-wrap">
+          <div class="exec-portrait ${cls}">
+            <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="photo-fallback">
-              <svg viewBox="0 0 60 60" width="40" height="40">
-                <circle cx="30" cy="22" r="14" fill="rgba(255,255,255,0.25)"/>
-                <path d="M6,60 Q6,40 30,40 Q54,40 54,60" fill="rgba(255,255,255,0.25)"/>
+              <svg viewBox="0 0 60 60" width="44" height="44">
+                <circle cx="30" cy="22" r="14" fill="rgba(255,255,255,0.28)"/>
+                <path d="M6,60 Q6,40 30,40 Q54,40 54,60" fill="rgba(255,255,255,0.28)"/>
               </svg>
             </div>
           </div>
         </div>
-        <div class="oc-info">
-          <h4 class="oc-name">${o.name}</h4>
-          ${o.degrees ? `<p class="oc-degrees">${o.degrees}</p>` : ""}
-          <span class="oc-role ${o.designationClass || 'member'}"><span>${o.designation}</span></span>
+        <div class="exec-card-body">
+          <span class="exec-role-badge ${cls}">${escapeHTML(o.designation)}</span>
+          <h4 class="oc-name official-name">${escapeHTML(o.name)}</h4>
+          ${o.degrees ? `<p class="exec-degrees">${escapeHTML(o.degrees)}</p>` : ""}
         </div>
-      </div>
+      </article>
     `;
   }
 
@@ -586,19 +565,19 @@ function renderOfficials() {
   const execMembers = activeOfficialsList.filter(o => o.category === 'executive' || ['president','secretary','treasurer','technical'].includes(o.designationClass));
   const refMembers = activeOfficialsList.filter(o => !execMembers.includes(o));
 
-  const execCards = execMembers.map((o, i) => officialCard(o, i)).join("");
-  const refereeCards = refMembers.map((o, i) => officialCard(o, i)).join("");
+  const execCards = execMembers.map((o, i) => officialCard(o, i, false)).join("");
+  const refereeCards = refMembers.map((o, i) => officialCard(o, i, true)).join("");
 
   let refereesSectionHTML = "";
   if (refMembers.length > 0) {
     refereesSectionHTML = `
-      <div class="oc-referees-wrap" style="margin-top: 3.5rem;">
-        <div style="text-align: center; margin-bottom: 2rem;">
-          <span class="section-tag" style="font-size:0.85rem;">Certified Officiating Team</span>
-          <h3 style="font-size: 1.6rem; font-weight: 700; color: #fff; margin-top: 0.3rem;">Technical <span class="accent">Referees &amp; Judges</span></h3>
-          <p style="color: #9ca3af; font-size: 0.95rem;">UPRSA &amp; State Certified Referees supervising official competitions in Moradabad</p>
+      <div class="oc-referees-wrap">
+        <div class="oc-subhead">
+          <span class="section-tag">Certified Officiating Team</span>
+          <h3>Technical <span class="accent">Referees &amp; Judges</span></h3>
+          <p class="section-desc">UPRSA &amp; State Certified Referees supervising official competitions in Moradabad</p>
         </div>
-        <div class="officials-roster officials-roster--sm">${refereeCards}</div>
+        <div class="ref-roster-grid">${refereeCards}</div>
       </div>
     `;
   }
@@ -611,7 +590,7 @@ function renderOfficials() {
           <h2>Our <span class="accent">Officials</span></h2>
           <p class="section-desc">The governing body steering roller sports in Moradabad</p>
         </div>
-        <div class="officials-roster">${execCards}</div>
+        <div class="exec-roster-grid">${execCards}</div>
         ${refereesSectionHTML}
       </div>
     </section>
@@ -1013,6 +992,8 @@ function renderHighlights() {
 /* ── Downloads ────────────────────────────────────── */
 let downloadsActiveCategory = 'All';
 let downloadsSearchQuery = '';
+let downloadsCurrentPage = 1;
+const DOWNLOADS_PAGE_SIZE = 5;
 
 function getDownloadDirectUrl(url) {
   const clean = String(url || '').trim();
@@ -1024,7 +1005,7 @@ function getDownloadDirectUrl(url) {
   return clean;
 }
 
-function buildDownloadsTableHTML(items) {
+function buildDownloadsTableHTML(items, page = 1) {
   if (!items.length) {
     return `<div class="downloads-empty">
       <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
@@ -1032,7 +1013,13 @@ function buildDownloadsTableHTML(items) {
     </div>`;
   }
 
-  const rowsHTML = items.map(item => {
+  const totalPages = Math.max(1, Math.ceil(items.length / DOWNLOADS_PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  downloadsCurrentPage = safePage;
+  const startIdx = (safePage - 1) * DOWNLOADS_PAGE_SIZE;
+  const pageItems = items.slice(startIdx, startIdx + DOWNLOADS_PAGE_SIZE);
+
+  const rowsHTML = pageItems.map(item => {
     const url = String(item.url || '').trim();
     const dlUrl = getDownloadDirectUrl(url);
     const isPdf = /\.pdf($|\?)/i.test(url) || String(item.fileType || '').toLowerCase() === 'pdf' || url.includes('/raw/');
@@ -1067,9 +1054,22 @@ function buildDownloadsTableHTML(items) {
       </tr>`;
   }).join('');
 
+  const paginationHTML = totalPages > 1
+    ? `<nav class="dl-pagination" aria-label="Downloads pagination">
+        <span class="dl-page-info">Showing ${startIdx + 1}–${Math.min(startIdx + DOWNLOADS_PAGE_SIZE, items.length)} of ${items.length}</span>
+        <div class="dl-page-btns">
+          <button type="button" class="dl-page-btn" data-dl-page="${safePage - 1}"${safePage <= 1 ? ' disabled' : ''}>← Prev</button>
+          ${Array.from({ length: totalPages }, (_, i) => i + 1).map(p =>
+            `<button type="button" class="dl-page-btn${p === safePage ? ' active' : ''}" data-dl-page="${p}">${p}</button>`
+          ).join('')}
+          <button type="button" class="dl-page-btn" data-dl-page="${safePage + 1}"${safePage >= totalPages ? ' disabled' : ''}>Next →</button>
+        </div>
+      </nav>`
+    : '';
+
   return `
-    <div class="downloads-table-wrap">
-      <table class="downloads-table" aria-label="Official documents and downloads">
+    <div class="downloads-table-wrap downloads-table-wrap--scroll">
+      <table class="downloads-table downloads-table--minimal" aria-label="Official documents and downloads">
         <thead>
           <tr>
             <th scope="col">Document</th>
@@ -1083,7 +1083,8 @@ function buildDownloadsTableHTML(items) {
           ${rowsHTML}
         </tbody>
       </table>
-    </div>`;
+    </div>
+    ${paginationHTML}`;
 }
 
 function getFilteredDownloads(allItems) {
@@ -1097,17 +1098,28 @@ function getFilteredDownloads(allItems) {
   });
 }
 
-function updateDownloadsTableView() {
+function updateDownloadsTableView(resetPage = false) {
+  if (resetPage) downloadsCurrentPage = 1;
   const allItems = getActiveDownloads();
   const filtered = getFilteredDownloads(allItems);
   const tableContainer = document.getElementById('downloadsTableContainer');
   const countEl = document.getElementById('dlCountText');
   const clearBtn = document.getElementById('dlSearchClear');
-  if (tableContainer) tableContainer.innerHTML = buildDownloadsTableHTML(filtered);
+  if (tableContainer) {
+    tableContainer.innerHTML = buildDownloadsTableHTML(filtered, downloadsCurrentPage);
+    tableContainer.querySelectorAll('.dl-page-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = parseInt(btn.dataset.dlPage, 10);
+        if (!Number.isFinite(p) || btn.disabled) return;
+        downloadsCurrentPage = p;
+        updateDownloadsTableView(false);
+      });
+    });
+  }
   if (countEl) {
     countEl.textContent = allItems.length === 0
       ? 'No documents published yet'
-      : `Showing ${filtered.length} of ${allItems.length} document${allItems.length === 1 ? '' : 's'}`;
+      : `${filtered.length} of ${allItems.length} document${allItems.length === 1 ? '' : 's'}`;
   }
   if (clearBtn) clearBtn.hidden = !downloadsSearchQuery;
 }
@@ -1136,12 +1148,12 @@ function renderDownloads() {
           <input type="search" id="dlSearchInput" class="dl-search-input" placeholder="Search documents, forms, results..." value="${escapeHTML(downloadsSearchQuery)}" aria-label="Search downloads" />
           <button type="button" id="dlSearchClear" class="dl-search-clear" aria-label="Clear search"${downloadsSearchQuery ? '' : ' hidden'}>&times;</button>
         </div>
-        <span class="dl-count-text" id="dlCountText">Showing ${filtered.length} of ${items.length} document${items.length === 1 ? '' : 's'}</span>
+        <span class="dl-count-text" id="dlCountText">${filtered.length} of ${items.length} document${items.length === 1 ? '' : 's'}</span>
       </div>`
     : '';
 
   const bodyHTML = items.length > 0
-    ? `<div id="downloadsTableContainer">${buildDownloadsTableHTML(filtered)}</div>`
+    ? `<div id="downloadsTableContainer">${buildDownloadsTableHTML(filtered, downloadsCurrentPage)}</div>`
     : `<div class="downloads-empty">
         <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
         <p>No documents or PDFs published yet. Rules, entry forms, circulars, and results will appear here soon.</p>
@@ -1166,7 +1178,7 @@ function renderDownloads() {
     btn.addEventListener('click', () => {
       downloadsActiveCategory = btn.dataset.dlCat || 'All';
       document.querySelectorAll('.dl-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
-      updateDownloadsTableView();
+      updateDownloadsTableView(true);
     });
   });
 
@@ -1175,17 +1187,25 @@ function renderDownloads() {
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       downloadsSearchQuery = searchInput.value;
-      updateDownloadsTableView();
+      updateDownloadsTableView(true);
     });
   }
   if (clearBtn && searchInput) {
     clearBtn.addEventListener('click', () => {
       downloadsSearchQuery = '';
       searchInput.value = '';
-      updateDownloadsTableView();
+      updateDownloadsTableView(true);
       searchInput.focus();
     });
   }
+  document.querySelectorAll('#downloadsTableContainer .dl-page-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = parseInt(btn.dataset.dlPage, 10);
+      if (!Number.isFinite(p) || btn.disabled) return;
+      downloadsCurrentPage = p;
+      updateDownloadsTableView(false);
+    });
+  });
 }
 
 /* ── Latest Video ─────────────────────────────────── */
@@ -1263,19 +1283,22 @@ function renderCertificate() {
   window.renderCertificate = renderCertificate;
   if (!CONFIG.sections.certificate.enabled) return;
 
-  function protectedFrame(src, label) {
+  function protectedFrame(src, label, subtitle) {
     return `
-      <div class="cert-doc-wrap fade-in">
-        <div class="cert-doc-label">${label}</div>
-        <div class="cert-frame">
-          <!-- corner decorations -->
-          <span class="cert-corner cert-corner--tl"></span>
-          <span class="cert-corner cert-corner--tr"></span>
-          <span class="cert-corner cert-corner--bl"></span>
-          <span class="cert-corner cert-corner--br"></span>
-          <!-- protected image -->
+      <article class="recog-doc-card fade-in">
+        <div class="recog-doc-head">
+          <div class="recog-doc-title-wrap">
+            <span class="recog-doc-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+            <div>
+              <h3 class="recog-doc-title">${escapeHTML(label)}</h3>
+              <span class="recog-doc-sub">${escapeHTML(subtitle || 'Official RSAM Record')}</span>
+            </div>
+          </div>
+          <span class="recog-verified-pill"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
+        </div>
+        <div class="recog-doc-viewport">
           <div class="cert-img-shield">
-            <img src="${src}" alt="${label}" class="cert-img"
+            <img src="${src}" alt="${escapeHTML(label)}" class="cert-img"
                  draggable="false"
                  oncontextmenu="return false"
                  onmousedown="return false"/>
@@ -1283,7 +1306,7 @@ function renderCertificate() {
             <div class="cert-shield-overlay"></div>
           </div>
         </div>
-      </div>`;
+      </article>`;
   }
 
   const certData = (typeof CERTIFICATE !== 'undefined' && CERTIFICATE) ? CERTIFICATE : (window.CERTIFICATE || {});
@@ -1293,16 +1316,12 @@ function renderCertificate() {
       <div class="container">
         <div class="section-header">
           <span class="section-tag">Official Recognition</span>
-          <h2>Registration <span class="accent">Certificate</span></h2>
-          <p class="section-desc">Official documentation of RSAM's accreditation and registration</p>
+          <h2>Accreditation &amp; <span class="accent">Proofs</span></h2>
+          <p class="section-desc">Protected official documentation of RSAM's district registration and affiliation</p>
         </div>
-        <div class="cert-docs-grid">
-          <div class="cert-col cert-col--main">
-            ${protectedFrame(certData.regImage || '', "Registration Certificate")}
-          </div>
-          <div class="cert-col cert-col--side">
-            ${protectedFrame(certData.panImage || '', "PAN Card")}
-          </div>
+        <div class="recog-vault-grid">
+          ${protectedFrame(certData.regImage || '', "Registration Certificate", "Society Registration Record")}
+          ${protectedFrame(certData.panImage || '', "PAN Card", "Official Association PAN")}
         </div>
 
         <!-- Official Skater Skinsuit Showcase -->
@@ -1332,51 +1351,33 @@ function renderCertificate() {
           const backImg  = skinsuitConfig.backImage || "https://res.cloudinary.com/igjmhsju/image/upload/v1788797469/rsam_website/branding/skater-boy.png";
 
           return `
-            <div class="skinsuit-showcase-wrap fade-in" style="margin-top: 3rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 2rem;">
-              <div style="text-align: center; margin-bottom: 1.8rem;">
-                <span class="section-tag" style="font-size: 0.8rem;">Official Race Uniform</span>
-                <h3 style="font-size: 1.5rem; font-weight: 700; color: #fff; margin-top: 0.4rem;">${skinsuitConfig.title || 'RSAM Official Skater Skinsuit'}</h3>
-                <p style="color: #9ca3af; font-size: 0.92rem; margin-top: 0.2rem;">${skinsuitConfig.subtitle || 'Mandatory official racing uniform design for all RSAM athletes'}</p>
+            <div class="kit-showcase-card fade-in">
+              <div class="kit-showcase-head">
+                <span class="section-tag">Official Race Uniform</span>
+                <h3>${escapeHTML(skinsuitConfig.title || 'RSAM Official Skater Skinsuit')}</h3>
+                <p class="section-desc">${escapeHTML(skinsuitConfig.subtitle || 'Mandatory official racing uniform design for all RSAM athletes')}</p>
               </div>
-              <div class="skinsuit-unified-container">
-                <div class="skinsuit-view-col">
-                  <div class="cert-doc-wrap" style="margin:0;">
-                    <div class="cert-frame">
-                      <span class="cert-corner cert-corner--tl"></span>
-                      <span class="cert-corner cert-corner--tr"></span>
-                      <span class="cert-corner cert-corner--bl"></span>
-                      <span class="cert-corner cert-corner--br"></span>
-                      <div class="cert-img-shield">
-                        <img src="${frontImg}" alt="Front View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
-                        <div class="cert-watermark">RSAM</div>
-                        <div class="cert-shield-overlay"></div>
-                      </div>
-                    </div>
+              <div class="kit-showcase-grid">
+                <div class="kit-view-card">
+                  <span class="kit-view-label">Front View</span>
+                  <div class="cert-img-shield">
+                    <img src="${frontImg}" alt="Front View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
+                    <div class="cert-watermark">RSAM</div>
+                    <div class="cert-shield-overlay"></div>
                   </div>
                 </div>
-
-                <div class="skinsuit-divider"></div>
-
-                <div class="skinsuit-view-col">
-                  <div class="cert-doc-wrap" style="margin:0;">
-                    <div class="cert-frame">
-                      <span class="cert-corner cert-corner--tl"></span>
-                      <span class="cert-corner cert-corner--tr"></span>
-                      <span class="cert-corner cert-corner--bl"></span>
-                      <span class="cert-corner cert-corner--br"></span>
-                      <div class="cert-img-shield">
-                        <img src="${backImg}" alt="Back View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
-                        <div class="cert-watermark">RSAM</div>
-                        <div class="cert-shield-overlay"></div>
-                      </div>
-                    </div>
+                <div class="kit-view-card">
+                  <span class="kit-view-label">Back View</span>
+                  <div class="cert-img-shield">
+                    <img src="${backImg}" alt="Back View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
+                    <div class="cert-watermark">RSAM</div>
+                    <div class="cert-shield-overlay"></div>
                   </div>
                 </div>
               </div>
             </div>
           `;
         })()}
-
 
         <p class="cert-note-text fade-in">${certData.note || ''}</p>
       </div>

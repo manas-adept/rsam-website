@@ -161,16 +161,8 @@ window.CONFIG = CONFIG;
    GLOBAL DARK / LIGHT THEME CONTROLLER
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 (function() {
-  // One-time migration to showcase the new Light Studio default (users can toggle freely anytime)
-  try {
-    if (!localStorage.getItem("RSAM_STUDIO_THEME_INIT")) {
-      localStorage.setItem("RSAM_THEME", "light");
-      localStorage.setItem("RSAM_STUDIO_THEME_INIT", "1");
-    }
-  } catch (e) {}
-
   function getPreferredTheme() {
-    return localStorage.getItem("RSAM_THEME") || "light";
+    return localStorage.getItem("RSAM_THEME") || "dark";
   }
 
   function applyTheme(theme) {

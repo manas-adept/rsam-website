@@ -298,18 +298,3 @@
   border: 1px solid rgba(10, 10, 10, 0.12) !important;
   box-shadow: 0 6px 20px rgba(10, 10, 10, 0.05) !important;
 }
-
-
-/* Studio Monochrome Light Mode Refinements */
-[data-theme="light"] .evt-main { background: #F4F5F6; }
-[data-theme="light"] .lookup-card {
-  background: #FFFFFF !important;
-  border: 1px solid rgba(10, 10, 10, 0.1) !important;
-  box-shadow: 0 8px 24px rgba(10, 10, 10, 0.05) !important;
-}
-[data-theme="light"] .lookup-header h3 { color: #0A0A0A !important; }
-[data-theme="light"] .lookup-input-wrap input {
-  background: #F8F9FA !important;
-  color: #0A0A0A !important;
-  border-color: rgba(10, 10, 10, 0.16) !important;
-}
