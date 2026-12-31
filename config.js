@@ -128,9 +128,9 @@ const CONFIG = {
       "Our mission is to identify, nurture, and develop talent in disciplines such as inline skating, artistic skating, speed skating, and roller hockey — and to represent Moradabad athletes at state, national, and international competitions.",
     ],
     stats: [
-      { value: 200, unit: "+", label: "Registered Athletes" },
-      { value: 15,  unit: "+", label: "Championships"       },
-      { value: 50,  unit: "+", label: "Medals Won"          },
+      { value: 250, unit: "+", label: "Registered Athletes" },
+      { value: 30,  unit: "+", label: "Championships"       },
+      { value: 100, unit: "+", label: "Medals Won"          },
     ],
     affiliationsHeading: "Affiliated &amp; Accredited By",
   },
