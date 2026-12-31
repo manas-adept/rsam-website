@@ -145,8 +145,8 @@ document.addEventListener("DOMContentLoaded", () => {
       );
       const isProd = !isLocal;
       envBadge.textContent = isProd ? "⚡ LIVE PROD MODE" : "⚡ DEV MODE";
-      envBadge.style.background = isProd ? "rgba(16, 185, 129, 0.2)" : "rgba(224, 28, 46, 0.2)";
-      envBadge.style.borderColor = isProd ? "rgba(16, 185, 129, 0.5)" : "rgba(224, 28, 46, 0.5)";
+      envBadge.style.background = isProd ? "rgba(16, 185, 129, 0.2)" : "rgba(0,123,167, 0.2)";
+      envBadge.style.borderColor = isProd ? "rgba(16, 185, 129, 0.5)" : "rgba(0,123,167, 0.5)";
       envBadge.style.color = isProd ? "#34d399" : "#ff6b6b";
     }
   }
@@ -4192,8 +4192,8 @@ document.addEventListener("DOMContentLoaded", () => {
   if (envBadge && window.ENV_CONFIG) {
     const isDev = window.ENV_CONFIG.activeEnv === "dev";
     envBadge.textContent = isDev ? `⚡ DEV MODE (${window.ENV_CONFIG.backendUrl})` : `🌐 PROD MODE`;
-    envBadge.style.background = isDev ? "rgba(224,28,46,0.2)" : "rgba(34,197,94,0.2)";
-    envBadge.style.borderColor = isDev ? "rgba(224,28,46,0.5)" : "rgba(34,197,94,0.5)";
+    envBadge.style.background = isDev ? "rgba(0,123,167,0.2)" : "rgba(34,197,94,0.2)";
+    envBadge.style.borderColor = isDev ? "rgba(0,123,167,0.5)" : "rgba(34,197,94,0.5)";
     envBadge.style.color = isDev ? "#ff8888" : "#86efac";
   }
 

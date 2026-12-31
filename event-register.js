@@ -748,7 +748,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       <div class="confirm-grid">
         <div class="confirm-item">
           <span class="confirm-label">Championship Discipline</span>
-          <span class="confirm-value" style="color:#e01c2e; font-weight:700;">${escapeHTML(payload.discipline)}</span>
+          <span class="confirm-value" style="color:#007BA7; font-weight:700;">${escapeHTML(payload.discipline)}</span>
         </div>
         <div class="confirm-item">
           <span class="confirm-label">Mobile Number</span>
@@ -870,7 +870,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     let selectedScreenshotBase64 = "";
 
     upiModal.innerHTML = `
-      <div style="background:#111827; border:2px solid #e01c2e; border-radius:16px; width:100%; max-width:520px; padding:1.5rem; color:#fff; box-shadow:0 20px 25px -5px rgba(0,0,0,0.6); font-family:sans-serif; text-align:center; position:relative; margin:auto;">
+      <div style="background:#111827; border:2px solid #007BA7; border-radius:16px; width:100%; max-width:520px; padding:1.5rem; color:#fff; box-shadow:0 20px 25px -5px rgba(0,0,0,0.6); font-family:sans-serif; text-align:center; position:relative; margin:auto;">
         <button type="button" id="upiCloseBtn" style="position:absolute; top:12px; right:16px; background:none; border:none; color:#9ca3af; font-size:1.8rem; cursor:pointer; line-height:1;">&times;</button>
         
         <div style="display:inline-flex; align-items:center; gap:0.4rem; background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3); padding:4px 12px; border-radius:20px; font-size:0.8rem; font-weight:700; text-transform:uppercase; margin-bottom:0.8rem;">
@@ -1167,7 +1167,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         eventName: payload.eventName,
         discipline: payload.discipline
       },
-      theme: { color: "#e01c2e" },
+      theme: { color: "#007BA7" },
       handler: async function (response) {
         console.log("[Razorpay Event] Success! Payment ID:", response.razorpay_payment_id);
         payload.paymentId = response.razorpay_payment_id || ("pay_evt_test_" + Date.now());
@@ -1362,9 +1362,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         <title>RSAM_Event_Entry_Invoice_${regNumber}</title>
         <style>
           body { font-family: 'Arial', sans-serif; color: #111827; background: #fff; margin: 0; padding: 20px; }
-          .invoice-box { border: 2px solid #e01c2e; border-radius: 12px; padding: 24px; max-width: 750px; margin: auto; }
+          .invoice-box { border: 2px solid #007BA7; border-radius: 12px; padding: 24px; max-width: 750px; margin: auto; }
           .header { text-align: center; border-bottom: 2px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
-          .title { color: #e01c2e; font-size: 22px; font-weight: bold; margin: 0; }
+          .title { color: #007BA7; font-size: 22px; font-weight: bold; margin: 0; }
           .subtitle { color: #4b5563; font-size: 12px; margin-top: 4px; text-transform: uppercase; letter-spacing: 1px; }
           .badge-box { background: #eff6ff; border: 1.5px solid #3b82f6; border-radius: 8px; text-align: center; padding: 12px; margin-bottom: 20px; }
           .badge-label { color: #1d4ed8; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; display: block; }
@@ -1377,7 +1377,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           table.invoice-table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 15px; }
           table.invoice-table th { background: #f9fafb; color: #4b5563; font-size: 11px; text-transform: uppercase; padding: 8px; text-align: left; border-bottom: 1.5px solid #e5e7eb; }
           table.invoice-table td { padding: 8px; font-size: 12px; border-bottom: 1px solid #f3f4f6; }
-          .total-row td { font-weight: bold; color: #e01c2e; font-size: 14px; border-top: 2px solid #e01c2e; }
+          .total-row td { font-weight: bold; color: #007BA7; font-size: 14px; border-top: 2px solid #007BA7; }
           .seal-box { margin-top: 25px; text-align: right; font-size: 11px; color: #4b5563; }
           .footer-note { font-size: 10px; color: #6b7280; text-align: center; margin-top: 25px; border-top: 1px solid #e5e7eb; padding-top: 10px; }
           @media print { body { padding: 0; } }

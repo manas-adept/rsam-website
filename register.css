@@ -9,7 +9,7 @@
 
 /* Always show navbar background on register page — no hero behind it */
 .navbar {
-  background: rgba(10,10,15,0.98) !important;
+  background: rgba(10,10,10,0.98) !important;
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 0 rgba(255,255,255,0.06);
 }
@@ -42,11 +42,11 @@
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--accent, #e01c2e);
+  color: var(--accent, #007BA7);
   padding: 0 0.5rem;
 }
 [data-theme="light"] .reg-legend {
-  color: #e01c2e !important;
+  color: #007BA7 !important;
   background-color: #ffffff !important;
 }
 
@@ -79,7 +79,7 @@
   letter-spacing: 0;
   font-size: 0.7rem;
 }
-.req { color: var(--accent, #e01c2e); }
+.req { color: var(--accent, #007BA7); }
 
 .reg-field input,
 .reg-field textarea {
@@ -97,7 +97,7 @@
 }
 .reg-field input:focus,
 .reg-field textarea:focus {
-  border-color: var(--accent, #e01c2e);
+  border-color: var(--accent, #007BA7);
 }
 .reg-field input.readonly {
   color: var(--muted, #aaa);
@@ -107,8 +107,8 @@
 .reg-field textarea.invalid,
 .file-drop.invalid,
 .thin-photo-selector.invalid {
-  border-color: #e01c2e !important;
-  box-shadow: 0 0 0 2px rgba(224, 28, 46, 0.25);
+  border-color: #007BA7 !important;
+  box-shadow: 0 0 0 2px rgba(0,123,167, 0.25);
 }
 .reg-field textarea { resize: vertical; }
 
@@ -123,7 +123,7 @@
   transition: border-color 0.2s, background 0.2s;
   background: rgba(255,255,255,0.02);
 }
-.file-drop:hover { border-color: var(--accent, #e01c2e); background: rgba(224,28,46,0.05); }
+.file-drop:hover { border-color: var(--accent, #007BA7); background: rgba(0,123,167,0.05); }
 .file-drop input[type="file"] {
   position: absolute;
   inset: 0;
@@ -168,8 +168,8 @@
   min-width: 130px;
 }
 .disc-option input:checked + .disc-card {
-  border-color: var(--accent, #e01c2e);
-  background: rgba(224,28,46,0.1);
+  border-color: var(--accent, #007BA7);
+  background: rgba(0,123,167,0.1);
 }
 .disc-name {
   font-family: 'Rajdhani', sans-serif;
@@ -181,7 +181,7 @@
 }
 .disc-error {
   font-size: 0.78rem;
-  color: #e01c2e;
+  color: #007BA7;
   margin-top: 0.5rem;
 }
 
@@ -299,7 +299,7 @@
 }
 
 /* ── Active nav link ───────────────────────────────── */
-.nav-register-link.active { color: var(--accent, #e01c2e) !important; }
+.nav-register-link.active { color: var(--accent, #007BA7) !important; }
 
 /* ── Personal Details Layout & Passport Photo Frame ── */
 .personal-top-layout {
@@ -345,8 +345,8 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fff;
-  background: rgba(224, 28, 46, 0.12);
-  border: 1px dashed rgba(224, 28, 46, 0.45);
+  background: rgba(0,123,167, 0.12);
+  border: 1px dashed rgba(0,123,167, 0.45);
   border-radius: 6px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -355,10 +355,10 @@
 
 .thin-photo-selector:hover .btn-thin-photo,
 .thin-photo-selector.has-photo .btn-thin-photo {
-  background: rgba(224, 28, 46, 0.25);
+  background: rgba(0,123,167, 0.25);
   border-style: solid;
-  border-color: #e01c2e;
-  box-shadow: 0 2px 8px rgba(224, 28, 46, 0.3);
+  border-color: #007BA7;
+  box-shadow: 0 2px 8px rgba(0,123,167, 0.3);
 }
 
 .thin-photo-selector.invalid .btn-thin-photo {
@@ -381,7 +381,7 @@
   height: 135px;
   border-radius: 6px;
   overflow: hidden;
-  border: 1.5px solid rgba(224, 28, 46, 0.5);
+  border: 1.5px solid rgba(0,123,167, 0.5);
   margin-top: 0.3rem;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
 }
@@ -500,7 +500,7 @@
 .btn-crop-secondary:hover { background: rgba(255, 255, 255, 0.15); }
 
 .btn-crop-primary {
-  background: var(--accent, #e01c2e);
+  background: var(--accent, #007BA7);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -575,7 +575,7 @@
   height: 85px;
   object-fit: cover;
   border-radius: 6px;
-  border: 1.5px solid var(--accent, #e01c2e);
+  border: 1.5px solid var(--accent, #007BA7);
 }
 .confirm-photo-info h4 {
   font-family: 'Rajdhani', sans-serif;
@@ -655,7 +655,7 @@
 .btn-modal-secondary:hover { background: rgba(255, 255, 255, 0.15); }
 
 .btn-modal-primary {
-  background: linear-gradient(135deg, #e01c2e 0%, #b91c1c 100%);
+  background: linear-gradient(135deg, #007BA7 0%, #b91c1c 100%);
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -664,7 +664,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(224, 28, 46, 0.4);
+  box-shadow: 0 4px 12px rgba(0,123,167, 0.4);
   transition: transform 0.15s, opacity 0.2s;
 }
 .btn-modal-primary:hover { opacity: 0.95; transform: translateY(-1px); }
@@ -730,7 +730,7 @@
 }
 .renew-input-group input {
   flex: 1;
-  background: rgba(10, 10, 15, 0.8);
+  background: rgba(10,10,10, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 6px;
   padding: 0.75rem 1rem;
@@ -1063,7 +1063,7 @@
 /* ── Declaration & Terms Consent Card ── */
 .declaration-consent-card {
   background: rgba(17, 24, 39, 0.7);
-  border: 1.5px solid rgba(224, 28, 46, 0.35);
+  border: 1.5px solid rgba(0,123,167, 0.35);
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
   margin-top: 1rem;
@@ -1093,7 +1093,7 @@
   width: 20px;
   height: 20px;
   margin-top: 2px;
-  accent-color: #e01c2e;
+  accent-color: #007BA7;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -1137,3 +1137,76 @@
   color: #475569;
 }
 
+
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   UI REVAMP LAYER — Minimal Carbon / Cerulean / Magenta
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.navbar {
+  background: rgba(10, 10, 10, 0.92) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.reg-mode-toggle {
+  background: #111216 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  padding: 0.3rem !important;
+}
+.reg-mode-btn.active {
+  background: #007BA7 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 14px rgba(0, 123, 167, 0.32) !important;
+}
+.reg-fieldset {
+  background: #111216 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 14px !important;
+}
+.reg-legend {
+  color: #28A3CE !important;
+  letter-spacing: 0.16em !important;
+}
+.reg-field input:focus,
+.reg-field select:focus,
+.reg-field textarea:focus {
+  border-color: #007BA7 !important;
+  box-shadow: 0 0 0 3px rgba(0, 123, 167, 0.22) !important;
+  outline: none !important;
+}
+.file-drop {
+  border: 1.5px dashed rgba(0, 123, 167, 0.35) !important;
+  background: rgba(0, 123, 167, 0.04) !important;
+  border-radius: 10px !important;
+}
+.file-drop:hover {
+  border-color: #FF2D95 !important;
+  background: rgba(255, 45, 149, 0.05) !important;
+}
+.disc-option input:checked + .disc-card {
+  border-color: #007BA7 !important;
+  background: rgba(0, 123, 167, 0.14) !important;
+  box-shadow: 0 0 0 1px rgba(255, 45, 149, 0.35) !important;
+}
+.reg-fee-banner {
+  background: rgba(0, 123, 167, 0.1) !important;
+  border: 1px solid rgba(0, 123, 167, 0.32) !important;
+  border-radius: 12px !important;
+}
+.renew-lookup-card {
+  background: #111216 !important;
+  border: 1px solid rgba(0, 123, 167, 0.28) !important;
+  border-radius: 14px !important;
+}
+[data-theme="light"] .reg-fieldset,
+[data-theme="light"] .renew-lookup-card {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(10, 10, 10, 0.12) !important;
+}
+[data-theme="light"] .reg-legend {
+  color: #005F82 !important;
+  background: #FFFFFF !important;
+}
+[data-theme="light"] .reg-mode-toggle {
+  background: #F1F5F9 !important;
+  border-color: rgba(10, 10, 10, 0.12) !important;
+}

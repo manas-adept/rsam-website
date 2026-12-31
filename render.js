@@ -77,8 +77,8 @@ function mount(id, html) {
 function photoFallback() {
   return `<div class="photo-fallback">
     <svg viewBox="0 0 60 60" width="48" height="48">
-      <circle cx="30" cy="22" r="14" fill="rgba(224,28,46,0.4)"/>
-      <path d="M6,60 Q6,40 30,40 Q54,40 54,60" fill="rgba(224,28,46,0.4)"/>
+      <circle cx="30" cy="22" r="14" fill="rgba(0,123,167,0.4)"/>
+      <path d="M6,60 Q6,40 30,40 Q54,40 54,60" fill="rgba(0,123,167,0.4)"/>
     </svg>
   </div>`;
 }
@@ -86,9 +86,9 @@ function photoFallback() {
 function placeholderImg(classes = "") {
   return `<div class="placeholder-hl ${classes}">
     <svg viewBox="0 0 120 80" width="90" height="60">
-      <rect x="5" y="5" width="110" height="70" rx="4" fill="none" stroke="rgba(224,28,46,0.4)" stroke-width="2"/>
-      <circle cx="60" cy="40" r="20" fill="rgba(224,28,46,0.2)"/>
-      <polygon points="53,32 53,48 72,40" fill="rgba(224,28,46,0.5)"/>
+      <rect x="5" y="5" width="110" height="70" rx="4" fill="none" stroke="rgba(0,123,167,0.4)" stroke-width="2"/>
+      <circle cx="60" cy="40" r="20" fill="rgba(0,123,167,0.2)"/>
+      <polygon points="53,32 53,48 72,40" fill="rgba(0,123,167,0.5)"/>
     </svg>
   </div>`;
 }
@@ -419,15 +419,11 @@ function renderHero() {
 
   mount("app-hero", `
     <section class="hero" id="home">
-      <div class="aurora-hero-bg" aria-hidden="true">
-        <div class="aurora-blob aurora-blob--1"></div>
-        <div class="aurora-blob aurora-blob--2"></div>
-        <div class="aurora-blob aurora-blob--3"></div>
-        <div class="aurora-blob aurora-blob--4"></div>
-        <div class="aurora-curtain-wrap">
-          ${Array.from({ length: 48 }, (_, i) => `<div class="aurora-ray aurora-ray--${(i % 4) + 1}"></div>`).join("")}
-        </div>
-        <div class="aurora-hero-overlay"></div>
+      <div class="hero-ambient-bg" aria-hidden="true">
+        <div class="hero-glow hero-glow--blue"></div>
+        <div class="hero-glow hero-glow--pink"></div>
+        <div class="hero-grid-lines"></div>
+        <div class="hero-vignette"></div>
       </div>
 
       <div class="hero-inner">
@@ -639,10 +635,10 @@ function renderNews() {
       ? `<img src="${evImg.src}" alt="${ev.title}" loading="lazy" decoding="async" style="${imgStyle(evImg)}"/>`
       : `<div class="placeholder-img-inner">
           <svg viewBox="0 0 80 80" width="60" height="60">
-            <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(224,28,46,0.4)" stroke-width="3"/>
-            <circle cx="40" cy="40" r="16" fill="rgba(224,28,46,0.2)"/>
-            <line x1="40" y1="4" x2="40" y2="76" stroke="rgba(224,28,46,0.3)" stroke-width="2"/>
-            <line x1="4" y1="40" x2="76" y2="40" stroke="rgba(224,28,46,0.3)" stroke-width="2"/>
+            <circle cx="40" cy="40" r="36" fill="none" stroke="rgba(0,123,167,0.4)" stroke-width="3"/>
+            <circle cx="40" cy="40" r="16" fill="rgba(0,123,167,0.2)"/>
+            <line x1="40" y1="4" x2="40" y2="76" stroke="rgba(0,123,167,0.3)" stroke-width="2"/>
+            <line x1="4" y1="40" x2="76" y2="40" stroke="rgba(0,123,167,0.3)" stroke-width="2"/>
           </svg>
         </div>`;
     const status = getEventStatus(ev);
@@ -965,6 +961,7 @@ function renderHighlights() {
 
 /* ── Downloads ────────────────────────────────────── */
 let downloadsActiveCategory = 'All';
+let downloadsSearchQuery = '';
 
 function getDownloadDirectUrl(url) {
   const clean = String(url || '').trim();
@@ -976,6 +973,94 @@ function getDownloadDirectUrl(url) {
   return clean;
 }
 
+function buildDownloadsTableHTML(items) {
+  if (!items.length) {
+    return `<div class="downloads-empty">
+      <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+      <p>No matching documents found. Try clearing your search or selecting a different category.</p>
+    </div>`;
+  }
+
+  const rowsHTML = items.map(item => {
+    const url = String(item.url || '').trim();
+    const dlUrl = getDownloadDirectUrl(url);
+    const isPdf = /\.pdf($|\?)/i.test(url) || String(item.fileType || '').toLowerCase() === 'pdf' || url.includes('/raw/');
+    const iconCls = isPdf ? 'fa-solid fa-file-pdf' : 'fa-solid fa-file-lines';
+    const cat = String(item.category || 'General').trim();
+    const desc = item.description ? `<span class="dl-row-desc">${escapeHTML(item.description)}</span>` : '';
+
+    return `
+      <tr>
+        <td class="dl-col-doc">
+          <div class="dl-doc-cell">
+            <span class="dl-doc-icon${isPdf ? ' is-pdf' : ''}" aria-hidden="true"><i class="${iconCls}"></i></span>
+            <div class="dl-doc-text">
+              <strong class="dl-doc-title">${escapeHTML(item.title || 'Document')}</strong>
+              ${desc}
+            </div>
+          </div>
+        </td>
+        <td class="dl-col-cat"><span class="dl-cat-tag">${escapeHTML(cat)}</span></td>
+        <td class="dl-col-date">${escapeHTML(item.date || '—')}</td>
+        <td class="dl-col-size">${escapeHTML(item.size || '—')}</td>
+        <td class="dl-col-actions">
+          <div class="dl-row-actions">
+            <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="dl-btn dl-btn--view" title="View ${escapeHTML(item.title || 'document')}">
+              <i class="fa-solid fa-eye" aria-hidden="true"></i><span>View</span>
+            </a>
+            <a href="${escapeHTML(dlUrl)}" target="_blank" rel="noopener noreferrer" download class="dl-btn dl-btn--download" title="Download ${escapeHTML(item.title || 'document')}">
+              <i class="fa-solid fa-download" aria-hidden="true"></i><span>Download</span>
+            </a>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  return `
+    <div class="downloads-table-wrap">
+      <table class="downloads-table" aria-label="Official documents and downloads">
+        <thead>
+          <tr>
+            <th scope="col">Document</th>
+            <th scope="col">Category</th>
+            <th scope="col">Date</th>
+            <th scope="col">Size</th>
+            <th scope="col" class="dl-th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHTML}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function getFilteredDownloads(allItems) {
+  const q = String(downloadsSearchQuery || '').trim().toLowerCase();
+  return allItems.filter(item => {
+    const cat = String(item.category || 'General').trim();
+    if (downloadsActiveCategory !== 'All' && cat !== downloadsActiveCategory) return false;
+    if (!q) return true;
+    const hay = `${item.title || ''} ${cat} ${item.description || ''} ${item.date || ''}`.toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function updateDownloadsTableView() {
+  const allItems = getActiveDownloads();
+  const filtered = getFilteredDownloads(allItems);
+  const tableContainer = document.getElementById('downloadsTableContainer');
+  const countEl = document.getElementById('dlCountText');
+  const clearBtn = document.getElementById('dlSearchClear');
+  if (tableContainer) tableContainer.innerHTML = buildDownloadsTableHTML(filtered);
+  if (countEl) {
+    countEl.textContent = allItems.length === 0
+      ? 'No documents published yet'
+      : `Showing ${filtered.length} of ${allItems.length} document${allItems.length === 1 ? '' : 's'}`;
+  }
+  if (clearBtn) clearBtn.hidden = !downloadsSearchQuery;
+}
+
 function renderDownloads() {
   if (!CONFIG.sections.downloads || !CONFIG.sections.downloads.enabled) return;
 
@@ -983,9 +1068,7 @@ function renderDownloads() {
   const categories = ['All', ...Array.from(new Set(items.map(d => String(d.category || 'General').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b))];
   if (!categories.includes(downloadsActiveCategory)) downloadsActiveCategory = 'All';
 
-  const filtered = downloadsActiveCategory === 'All'
-    ? items
-    : items.filter(d => String(d.category || 'General').trim() === downloadsActiveCategory);
+  const filtered = getFilteredDownloads(items);
 
   const filterHTML = categories.length > 2
     ? `<div class="downloads-filters" role="tablist" aria-label="Filter downloads by category">
@@ -995,39 +1078,19 @@ function renderDownloads() {
       </div>`
     : '';
 
-  const cardsHTML = filtered.length
-    ? `<div class="downloads-grid">
-        ${filtered.map(item => {
-          const url = String(item.url || '').trim();
-          const dlUrl = getDownloadDirectUrl(url);
-          const isPdf = /\.pdf($|\?)/i.test(url) || String(item.fileType || '').toLowerCase() === 'pdf' || url.includes('/raw/');
-          const iconCls = isPdf ? 'fa-solid fa-file-pdf' : 'fa-solid fa-file-lines';
-          const cat = String(item.category || 'General').trim();
-          return `
-            <article class="download-card fade-in">
-              <div class="download-card-icon${isPdf ? ' is-pdf' : ''}">
-                <i class="${iconCls}" aria-hidden="true"></i>
-              </div>
-              <div class="download-card-body">
-                <div class="download-card-meta">
-                  <span class="dl-cat-tag">${escapeHTML(cat)}</span>
-                  ${item.date ? `<span class="dl-date">${escapeHTML(item.date)}</span>` : ''}
-                  ${item.size ? `<span class="dl-size">${escapeHTML(item.size)}</span>` : ''}
-                </div>
-                <h3>${escapeHTML(item.title || 'Document')}</h3>
-                ${item.description ? `<p>${escapeHTML(item.description)}</p>` : ''}
-                <div class="download-card-actions">
-                  <a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="dl-btn dl-btn--view">
-                    <i class="fa-solid fa-eye" aria-hidden="true"></i> View
-                  </a>
-                  <a href="${escapeHTML(dlUrl)}" target="_blank" rel="noopener noreferrer" download class="dl-btn dl-btn--download">
-                    <i class="fa-solid fa-download" aria-hidden="true"></i> Download
-                  </a>
-                </div>
-              </div>
-            </article>`;
-        }).join('')}
+  const toolbarHTML = items.length > 0
+    ? `<div class="downloads-toolbar">
+        <div class="dl-search-wrap">
+          <i class="fa-solid fa-magnifying-glass dl-search-icon" aria-hidden="true"></i>
+          <input type="search" id="dlSearchInput" class="dl-search-input" placeholder="Search documents, forms, results..." value="${escapeHTML(downloadsSearchQuery)}" aria-label="Search downloads" />
+          <button type="button" id="dlSearchClear" class="dl-search-clear" aria-label="Clear search"${downloadsSearchQuery ? '' : ' hidden'}>&times;</button>
+        </div>
+        <span class="dl-count-text" id="dlCountText">Showing ${filtered.length} of ${items.length} document${items.length === 1 ? '' : 's'}</span>
       </div>`
+    : '';
+
+  const bodyHTML = items.length > 0
+    ? `<div id="downloadsTableContainer">${buildDownloadsTableHTML(filtered)}</div>`
     : `<div class="downloads-empty">
         <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
         <p>No documents or PDFs published yet. Rules, entry forms, circulars, and results will appear here soon.</p>
@@ -1042,7 +1105,8 @@ function renderDownloads() {
           <p class="section-desc">View or download official rules, entry forms, schedules, circulars, and result PDFs</p>
         </div>
         ${filterHTML}
-        ${cardsHTML}
+        ${toolbarHTML}
+        ${bodyHTML}
       </div>
     </section>
   `);
@@ -1050,10 +1114,27 @@ function renderDownloads() {
   document.querySelectorAll('.dl-filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       downloadsActiveCategory = btn.dataset.dlCat || 'All';
-      renderDownloads();
-      if (typeof window.observeFadeElements === 'function') window.observeFadeElements();
+      document.querySelectorAll('.dl-filter-btn').forEach(b => b.classList.toggle('active', b === btn));
+      updateDownloadsTableView();
     });
   });
+
+  const searchInput = document.getElementById('dlSearchInput');
+  const clearBtn = document.getElementById('dlSearchClear');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      downloadsSearchQuery = searchInput.value;
+      updateDownloadsTableView();
+    });
+  }
+  if (clearBtn && searchInput) {
+    clearBtn.addEventListener('click', () => {
+      downloadsSearchQuery = '';
+      searchInput.value = '';
+      updateDownloadsTableView();
+      searchInput.focus();
+    });
+  }
 }
 
 /* ── Latest Video ─────────────────────────────────── */
@@ -1112,7 +1193,7 @@ function renderLatestVideo() {
             <p class="lv-date">${pubDate}</p>
             <h3 class="lv-title">${title}</h3>
             <a class="lv-channel-link" href="${CONFIG.connect.youtube}" target="_blank" rel="noopener">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="#e01c2e"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.75 15.5v-7l6.5 3.5-6.5 3.5z"/></svg>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="#007BA7"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.75 15.5v-7l6.5 3.5-6.5 3.5z"/></svg>
               View channel
             </a>
           </div>
@@ -1300,15 +1381,15 @@ function renderConnect() {
 
         <div class="contact-grid fade-in" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.5rem; margin-top:2rem;">
           <!-- Moradabad HQ Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111118); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
-            <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(224,28,46,0.15); color:var(--orange); display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-location-dot"></i></div>
+          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
+            <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(0,123,167,0.15); color:var(--orange); display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-location-dot"></i></div>
             <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Association Headquarters</h3>
             <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">${addressText}</p>
             <a href="https://maps.google.com/?q=Rana+Bhawan+Near+23+PAC+Kanth+Road+Moradabad" target="_blank" rel="noopener" class="contact-link-btn" style="color:#38bdf8; font-weight:700; text-decoration:none; font-size:0.85rem;">📍 Open in Google Maps</a>
           </div>
 
           <!-- Official Email Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111118); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
+          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
             <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(245,158,11,0.15); color:#fbbf24; display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-envelope"></i></div>
             <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Email Support</h3>
             <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">Write to our technical and administrative desk for official circulars and verified certificates.</p>
@@ -1316,7 +1397,7 @@ function renderConnect() {
           </div>
 
           <!-- Social Channels Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111118); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
+          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
             <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(168,85,247,0.15); color:#c084fc; display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-share-nodes"></i></div>
             <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Official Social Channels</h3>
             <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">Follow RSAM on YouTube, Instagram & WhatsApp Channel for live updates and championship streams.</p>
@@ -1664,7 +1745,7 @@ function renderGallery() {
     };
   });
 
-  // Mode A: Folder Overview (galleryState.currentFolderId === null)
+  // Mode A: Folder Overview (Clean Minimal Editorial Album Grid)
   if (!galleryState.currentFolderId) {
     const folderCardsHTML = albums.map(album => {
       const photos = album.photos || [];
@@ -1672,65 +1753,54 @@ function renderGallery() {
 
       if (photoCount === 0 || album.notFound) {
         return `
-          <div class="g-folder-card devi-folder-card visible folder-not-found-card" data-folder-id="${album.id}" onclick="openGalleryFolder('${album.id}')" style="cursor:pointer;">
-            <div class="devi-folder-header-tab" style="background:#ef4444; color:#fff;">⚠️ ${album.category}</div>
-            <div class="g-folder-img-wrap" style="background: rgba(239, 68, 68, 0.08); border-bottom: 1px dashed rgba(239, 68, 68, 0.3); display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 2.5rem 1rem; text-align: center;">
-              <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">⚠️</div>
-              <span style="color: #ef4444; font-weight: 700; font-size: 0.95rem;">folderID '${album.id}' not found in gallery</span>
-              <span class="g-folder-count-badge" style="background: #ef4444; color: #fff; margin-top: 0.8rem;">📷 0 Photos</span>
-            </div>
-            <div class="g-folder-info">
-              <div class="g-folder-header">
-                <h3 class="g-folder-title">${album.title}</h3>
+          <article class="g-folder-card g-album-card visible folder-not-found-card" data-folder-id="${escapeHTML(album.id)}" onclick="openGalleryFolder('${escapeHTML(album.id)}')" style="cursor:pointer;">
+            <div class="g-album-cover g-album-cover--empty">
+              <div class="g-album-empty-msg">
+                <i class="fa-regular fa-images" aria-hidden="true"></i>
+                <span>No photos synced yet</span>
+                <small>Folder ID: <code>${escapeHTML(album.id)}</code></small>
               </div>
-              <p class="g-folder-meta">📅 ${album.date} · 📍 ${album.location}</p>
-              <p class="g-folder-desc" style="color:#f87171; font-weight: 500;">⚠️ folderID '${album.id}' not found in gallery. Please check folder ID in Admin Panel.</p>
-              <div class="g-folder-action-btn" style="border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.1);">
-                <span style="color: #ef4444;">Click to View Event Details</span>
-                <span class="g-btn-arrow" style="color: #ef4444;">→</span>
+              <span class="g-album-count">0 photos</span>
+            </div>
+            <div class="g-album-meta-body">
+              <div class="g-album-kicker">${escapeHTML(album.category)}</div>
+              <h3 class="g-folder-title">${escapeHTML(album.title)}</h3>
+              <p class="g-folder-meta">${escapeHTML(album.date)}${album.location ? ` · ${escapeHTML(album.location)}` : ''}</p>
+              <div class="g-album-footer">
+                <span>Check folder details</span>
+                <span class="g-btn-arrow">→</span>
               </div>
             </div>
-          </div>
+          </article>
         `;
       }
 
-      const fallbackStack = [
-        'https://res.cloudinary.com/igjmhsju/image/upload/v1788797466/rsam_website/events/state2026/state2026_photo1.jpg',
-        'https://res.cloudinary.com/igjmhsju/image/upload/v1788797466/rsam_website/events/state2026/state2026_photo2.jpg',
-        'https://res.cloudinary.com/igjmhsju/image/upload/v1788797466/rsam_website/events/district2026/district2026_photo1.jpg'
-      ];
-      const p1 = photos[0] ? getOptimizedCloudinaryUrl(photos[0].src, photos[0].uploadedAt, 'thumb') : fallbackStack[0];
-      const p2 = photos[1] ? getOptimizedCloudinaryUrl(photos[1].src, photos[1].uploadedAt, 'thumb') : (photos[0] ? fallbackStack[1] : fallbackStack[1]);
-      const p3 = photos[2] ? getOptimizedCloudinaryUrl(photos[2].src, photos[2].uploadedAt, 'thumb') : (photos[0] ? fallbackStack[2] : fallbackStack[2]);
-
-      const stackHTML = `<div class="devi-folder-stack">
-            <img src="${p3}" alt="${album.title}" class="devi-thumb devi-thumb--3" loading="lazy"/>
-            <img src="${p2}" alt="${album.title}" class="devi-thumb devi-thumb--2" loading="lazy"/>
-            <img src="${p1}" alt="${album.title}" class="devi-thumb devi-thumb--1" loading="lazy"/>
-          </div>`;
+      const p1 = getOptimizedCloudinaryUrl(photos[0].src, photos[0].uploadedAt, 'thumb');
+      const extras = photos.slice(1, 3).map(p => getOptimizedCloudinaryUrl(p.src, p.uploadedAt, 'thumb'));
+      const stripHTML = extras.length > 0
+        ? `<div class="g-album-strip">${extras.map(src => `<img src="${src}" alt="" loading="lazy" decoding="async" />`).join('')}</div>`
+        : '';
 
       return `
-        <div class="g-folder-card devi-folder-card visible" data-folder-id="${album.id}" onclick="openGalleryFolder('${album.id}')" style="cursor:pointer;">
-          <div class="devi-folder-header-tab">📂 ${album.category}</div>
-          <div class="g-folder-img-wrap">
-            ${stackHTML}
-            <div class="g-folder-overlay">
-              <span class="g-folder-open-badge">📂 Open Event Folder</span>
+        <article class="g-folder-card g-album-card visible" data-folder-id="${escapeHTML(album.id)}" onclick="openGalleryFolder('${escapeHTML(album.id)}')" style="cursor:pointer;">
+          <div class="g-album-media">
+            <div class="g-album-cover">
+              <img src="${p1}" alt="${escapeHTML(album.title)}" loading="lazy" decoding="async" />
+              <span class="g-album-count"><i class="fa-regular fa-images" aria-hidden="true"></i> ${photoCount}</span>
             </div>
-            <span class="g-folder-count-badge">📷 ${photoCount} Photos</span>
+            ${stripHTML}
           </div>
-          <div class="g-folder-info">
-            <div class="g-folder-header">
-              <h3 class="g-folder-title">${album.title}</h3>
-            </div>
-            <p class="g-folder-meta">📅 ${album.date} · 📍 ${album.location}</p>
-            <p class="g-folder-desc">${album.description}</p>
-            <div class="g-folder-action-btn">
-              <span>Open Event Folder (${photoCount} Photos)</span>
+          <div class="g-album-meta-body">
+            <div class="g-album-kicker">${escapeHTML(album.category)}</div>
+            <h3 class="g-folder-title">${escapeHTML(album.title)}</h3>
+            <p class="g-folder-meta">${escapeHTML(album.date)}${album.location ? ` · ${escapeHTML(album.location)}` : ''}</p>
+            ${album.description ? `<p class="g-folder-desc">${escapeHTML(album.description)}</p>` : ''}
+            <div class="g-album-footer">
+              <span>View Album</span>
               <span class="g-btn-arrow">→</span>
             </div>
           </div>
-        </div>
+        </article>
       `;
     }).join('');
 
@@ -1740,10 +1810,10 @@ function renderGallery() {
           <div class="section-header">
             <span class="section-tag">Event Showcase</span>
             <h2>Photo <span class="accent">Gallery</span></h2>
-            <p class="section-desc">Select an event folder to view championship photos and action archives</p>
+            <p class="section-desc">Browse championship photography organized by event folder</p>
           </div>
 
-          <div class="g-folders-grid">
+          <div class="g-folders-grid g-albums-grid">
             ${folderCardsHTML}
           </div>
         </div>
@@ -1944,7 +2014,6 @@ function renderGallery() {
           ${viewSwitcherHTML}
         </div>
 
-        ${cylinderShowcaseHTML}
         ${bodyHTML}
         ${paginationHTML}
       </div>

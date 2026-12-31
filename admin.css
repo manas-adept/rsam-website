@@ -73,7 +73,7 @@
 .admin-auth-card {
   max-width: 420px;
   margin: 1.8rem auto;
-  background: var(--surface, #121220);
+  background: var(--surface, #121419);
   border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 14px;
   padding: 1.6rem 1.5rem;
@@ -135,7 +135,7 @@
 }
 
 .auth-field input:focus {
-  border-color: #e01c2e;
+  border-color: #007BA7;
 }
 
 .auth-error {
@@ -269,17 +269,17 @@
 
 /* Active Segmented Pill Tab (Trust Center Pill Style) */
 .admin-tab-btn.active {
-  background: linear-gradient(135deg, var(--orange, #e01c2e) 0%, #b91325 100%) !important;
+  background: linear-gradient(135deg, var(--orange, #007BA7) 0%, #005F82 100%) !important;
   color: #ffffff !important;
   border-color: rgba(255, 255, 255, 0.3) !important;
   font-weight: 700;
-  box-shadow: 0 6px 20px rgba(224, 28, 46, 0.45);
+  box-shadow: 0 6px 20px rgba(0,123,167, 0.45);
 }
 
 [data-theme="light"] .admin-tab-btn.active {
-  background: linear-gradient(135deg, #e01c2e 0%, #b91325 100%) !important;
+  background: linear-gradient(135deg, #007BA7 0%, #005F82 100%) !important;
   color: #ffffff !important;
-  box-shadow: 0 6px 20px rgba(224, 28, 46, 0.35);
+  box-shadow: 0 6px 20px rgba(0,123,167, 0.35);
 }
 
 /* Tab Micro-Badge Count Indicator */
@@ -315,7 +315,7 @@
 }
 
 .dash-card {
-  background: var(--surface, #121220);
+  background: var(--surface, #121419);
   border: 1px solid var(--border, rgba(255,255,255,0.1));
   border-radius: 16px;
   padding: 1.8rem;
@@ -346,7 +346,7 @@
   border-top: 1px solid rgba(255,255,255,0.08);
   padding-top: 1rem;
   scrollbar-width: thin;
-  scrollbar-color: #e01c2e rgba(255,255,255,0.05);
+  scrollbar-color: #007BA7 rgba(255,255,255,0.05);
 }
 
 /* Interactive Order Icon Buttons */
@@ -452,14 +452,14 @@
 }
 
 .form-group select option {
-  background: #121220;
+  background: #121419;
   color: #fff;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
-  border-color: #e01c2e;
+  border-color: #007BA7;
 }
 
 .fee-calculator-box {
@@ -759,7 +759,7 @@
 }
 
 .admin-modal {
-  background: #121220;
+  background: #121419;
   border: 1px solid rgba(255,255,255,0.15);
   border-radius: 16px;
   max-width: 680px;
@@ -990,3 +990,72 @@
   color: #ffffff;
 }
 
+
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   UI REVAMP LAYER — Admin Panel Minimal Carbon / Cerulean / Magenta
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+.navbar {
+  background: rgba(10, 10, 10, 0.94) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(14px) !important;
+}
+.admin-auth-card,
+.dash-card,
+.admin-item-card,
+.admin-modal {
+  background: #111216 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 14px !important;
+}
+.admin-tab-btn {
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: #111216 !important;
+  color: #9CA3AF !important;
+  border-radius: 10px !important;
+}
+.admin-tab-btn:hover {
+  border-color: rgba(0, 123, 167, 0.5) !important;
+  color: #FFFFFF !important;
+}
+.admin-tab-btn.active {
+  background: #007BA7 !important;
+  border-color: #007BA7 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(0, 123, 167, 0.3) !important;
+}
+.admin-tab-btn.active .tab-badge {
+  background: rgba(255, 45, 149, 0.92) !important;
+  color: #FFFFFF !important;
+}
+.admin-batch-bar {
+  background: #14161B !important;
+  border: 1px solid rgba(0, 123, 167, 0.45) !important;
+  border-left: 3px solid #FF2D95 !important;
+}
+.dash-form input:focus,
+.dash-form select:focus,
+.dash-form textarea:focus,
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #007BA7 !important;
+  box-shadow: 0 0 0 3px rgba(0, 123, 167, 0.2) !important;
+  outline: none !important;
+}
+[data-theme="light"] .admin-auth-card,
+[data-theme="light"] .dash-card,
+[data-theme="light"] .admin-item-card,
+[data-theme="light"] .admin-modal {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(10, 10, 10, 0.1) !important;
+}
+[data-theme="light"] .admin-tab-btn {
+  background: #FFFFFF !important;
+  border-color: rgba(10, 10, 10, 0.12) !important;
+  color: #475569 !important;
+}
+[data-theme="light"] .admin-tab-btn.active {
+  background: #007BA7 !important;
+  color: #FFFFFF !important;
+}
