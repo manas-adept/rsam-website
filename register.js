@@ -184,10 +184,219 @@ if (mobileInput) {
 }
 
 const coachMobileInput = document.getElementById("coachMobile");
+const coachNameSelect = document.getElementById("coachName");
+const coachMobileHint = document.getElementById("coachMobileHint");
+const coachSelectHint = document.getElementById("coachSelectHint");
+const COACH_OTHER_VALUE = "Other / Self";
+let coachesDirectory = []; // [{ name, mobile }]
+let pendingCoachSelection = null;
+
 if (coachMobileInput) {
   coachMobileInput.addEventListener("input", () => {
     coachMobileInput.value = coachMobileInput.value.replace(/\D/g, "").slice(0, 10);
   });
+}
+
+function normalizeCoachList(rawList) {
+  const ignored = new Set(["n/a", "na", "none", "nil", "self", "other", "other / self", "other/self", "-"]);
+  const map = new Map();
+  (Array.isArray(rawList) ? rawList : []).forEach(item => {
+    const rawName = String((item && (item.name || item.coachName)) || "").trim().replace(/\s+/g, " ");
+    const key = rawName.toLowerCase();
+    if (!rawName || rawName.length < 2 || ignored.has(key)) return;
+    const rawMob = String((item && (item.mobile || item.coachMobile)) || "").replace(/^'/, "").replace(/\D/g, "").slice(-10);
+    if (!map.has(key)) {
+      map.set(key, { name: rawName, mobileCounts: {}, lastMobile: "" });
+    }
+    if (rawMob.length === 10) {
+      const entry = map.get(key);
+      entry.mobileCounts[rawMob] = (entry.mobileCounts[rawMob] || 0) + 1;
+      entry.lastMobile = rawMob;
+    }
+  });
+  return Array.from(map.values()).map(entry => {
+    let bestMob = entry.lastMobile || "";
+    let bestCount = -1;
+    Object.keys(entry.mobileCounts).forEach(m => {
+      if (entry.mobileCounts[m] > bestCount || (entry.mobileCounts[m] === bestCount && m === entry.lastMobile)) {
+        bestCount = entry.mobileCounts[m];
+        bestMob = m;
+      }
+    });
+    return { name: entry.name, mobile: bestMob };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function applyCoachMobileFromSelection(options = {}) {
+  if (!coachNameSelect || !coachMobileInput) return;
+  const val = coachNameSelect.value;
+  const selectedOpt = coachNameSelect.options[coachNameSelect.selectedIndex];
+
+  if (!val) {
+    coachMobileInput.value = "";
+    coachMobileInput.readOnly = false;
+    coachMobileInput.classList.remove("readonly");
+    if (coachMobileHint) coachMobileHint.textContent = "Auto-filled when an existing coach is selected.";
+    return;
+  }
+
+  if (val === COACH_OTHER_VALUE) {
+    coachMobileInput.readOnly = false;
+    coachMobileInput.classList.remove("readonly");
+    if (options.overrideMobile !== undefined) {
+      coachMobileInput.value = String(options.overrideMobile || "").replace(/\D/g, "").slice(0, 10);
+    } else if (!options.keepMobile) {
+      coachMobileInput.value = "";
+    }
+    if (coachMobileHint) coachMobileHint.textContent = "Enter 10-digit coach / self contact number.";
+    return;
+  }
+
+  const autoMob = (selectedOpt && selectedOpt.dataset && selectedOpt.dataset.mobile) ? selectedOpt.dataset.mobile : "";
+  if (autoMob && autoMob.length === 10) {
+    coachMobileInput.value = autoMob;
+    coachMobileInput.readOnly = true;
+    coachMobileInput.classList.add("readonly");
+    coachMobileInput.classList.remove("invalid");
+    if (coachMobileHint) coachMobileHint.textContent = "✓ Contact number auto-retrieved from existing coach record.";
+  } else {
+    coachMobileInput.value = options.overrideMobile ? String(options.overrideMobile).replace(/\D/g, "").slice(0, 10) : "";
+    coachMobileInput.readOnly = false;
+    coachMobileInput.classList.remove("readonly");
+    if (coachMobileHint) coachMobileHint.textContent = "No saved contact found for this coach — please enter 10 digits.";
+  }
+}
+
+function setCoachSelection(coachName, coachMobile) {
+  if (!coachNameSelect) return;
+  const cleanName = String(coachName || "").trim().replace(/\s+/g, " ");
+  const cleanMob = String(coachMobile || "").replace(/^'/, "").replace(/\D/g, "").slice(-10);
+  if (!cleanName) return;
+
+  pendingCoachSelection = { name: cleanName, mobile: cleanMob };
+
+  const matchOpt = Array.from(coachNameSelect.options).find(
+    o => o.value && o.value !== COACH_OTHER_VALUE && o.value.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (matchOpt) {
+    coachNameSelect.value = matchOpt.value;
+    applyCoachMobileFromSelection({ overrideMobile: cleanMob });
+  } else {
+    coachNameSelect.value = COACH_OTHER_VALUE;
+    applyCoachMobileFromSelection({ overrideMobile: cleanMob });
+  }
+}
+
+function populateCoachDropdown(list) {
+  if (!coachNameSelect) return;
+  coachesDirectory = normalizeCoachList(list);
+  const previousVal = coachNameSelect.value;
+
+  const optsHTML = [
+    `<option value="">-- Select Coach --</option>`,
+    ...coachesDirectory.map(c => {
+      const safeName = String(c.name).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const safeMob = String(c.mobile || "").replace(/\D/g, "").slice(-10);
+      return `<option value="${safeName}" data-mobile="${safeMob}">${safeName}</option>`;
+    }),
+    `<option value="${COACH_OTHER_VALUE}">${COACH_OTHER_VALUE}</option>`
+  ];
+  coachNameSelect.innerHTML = optsHTML.join("");
+
+  if (coachSelectHint) {
+    coachSelectHint.innerHTML = coachesDirectory.length > 0
+      ? `Select from ${coachesDirectory.length} existing coach(es) or choose <strong>${COACH_OTHER_VALUE}</strong>.`
+      : `Select your coach or choose <strong>${COACH_OTHER_VALUE}</strong>.`;
+  }
+
+  if (pendingCoachSelection) {
+    setCoachSelection(pendingCoachSelection.name, pendingCoachSelection.mobile);
+  } else if (previousVal) {
+    const exists = Array.from(coachNameSelect.options).some(o => o.value === previousVal);
+    if (exists) {
+      coachNameSelect.value = previousVal;
+      applyCoachMobileFromSelection({ keepMobile: true });
+    }
+  }
+}
+
+async function loadExistingCoachesList() {
+  if (!coachNameSelect) return;
+  const collected = [];
+
+  // Optional curated list from site-config.json if present
+  if (window.LIVE_SITE_CONFIG && Array.isArray(window.LIVE_SITE_CONFIG.coaches)) {
+    collected.push(...window.LIVE_SITE_CONFIG.coaches);
+  }
+
+  const sheetUrl = (window.ENV_CONFIG && window.ENV_CONFIG.sheetUrl) || (typeof SHEET_URL !== "undefined" ? SHEET_URL : "");
+  const baseUrl = (window.ENV_CONFIG && window.ENV_CONFIG.backendUrl) || "";
+
+  let loadedFromSheet = false;
+  if (sheetUrl) {
+    try {
+      const res = await fetch(`${sheetUrl}?action=get_coaches`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.coaches) && data.coaches.length > 0) {
+          collected.push(...data.coaches);
+          loadedFromSheet = true;
+        }
+      }
+    } catch (e) {}
+
+    // Fallback to existing fetch_all_contacts endpoint (works even before Apps Script redeploy)
+    if (!loadedFromSheet) {
+      try {
+        const res = await fetch(`${sheetUrl}?action=fetch_all_contacts`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.status === "ok" && Array.isArray(data.sheets)) {
+            data.sheets.forEach(sh => {
+              if (!String(sh.sheetName || "").toLowerCase().includes("registrations")) return;
+              (sh.records || []).forEach(rec => {
+                if (rec && rec.coachName) {
+                  collected.push({ name: rec.coachName, mobile: rec.coachMobile || "" });
+                }
+              });
+            });
+            loadedFromSheet = collected.length > 0;
+          }
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Secondary fallback via Express backend proxy
+  if (!loadedFromSheet && baseUrl) {
+    try {
+      const res = await fetch(`${baseUrl}/api/fetch-contacts`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.status === "ok" && Array.isArray(data.sheets)) {
+          data.sheets.forEach(sh => {
+            if (!String(sh.sheetName || "").toLowerCase().includes("registrations")) return;
+            (sh.records || []).forEach(rec => {
+              if (rec && rec.coachName) {
+                collected.push({ name: rec.coachName, mobile: rec.coachMobile || "" });
+              }
+            });
+          });
+        }
+      }
+    } catch (e) {}
+  }
+
+  populateCoachDropdown(collected);
+}
+
+if (coachNameSelect) {
+  coachNameSelect.addEventListener("change", () => {
+    pendingCoachSelection = null;
+    coachNameSelect.classList.remove("invalid");
+    applyCoachMobileFromSelection();
+  });
+  loadExistingCoachesList();
 }
 
 /* ── Global ESC Key Modal Dismiss ───────────────────── */
@@ -457,15 +666,12 @@ document.addEventListener("DOMContentLoaded", () => {
         if (form.address && s.address) form.address.value = s.address;
         if (form.mobile && s.mobile) form.mobile.value = String(s.mobile).replace(/^'/, "");
         if (form.email && s.email) form.email.value = s.email;
-        if (form.coachName) {
-          const coachVal = s.coachName || s.coach || "";
-          if (coachVal) form.coachName.value = coachVal;
-        }
-        if (form.coachMobile) {
-          const coachMobVal = s.coachMobile || s.coachContact || s.coachPhone || s.coachNum || s.coachNo || "";
-          if (coachMobVal) {
-            form.coachMobile.value = String(coachMobVal).replace(/^'/, "").replace(/\D/g, "").slice(0, 10);
-          }
+        const coachVal = s.coachName || s.coach || "";
+        const coachMobVal = s.coachMobile || s.coachContact || s.coachPhone || s.coachNum || s.coachNo || "";
+        if (coachVal) {
+          setCoachSelection(coachVal, coachMobVal);
+        } else if (form.coachMobile && coachMobVal) {
+          form.coachMobile.value = String(coachMobVal).replace(/^'/, "").replace(/\D/g, "").slice(0, 10);
         }
         if (form.aadhaar && s.aadhaar) {
           form.aadhaar.value = String(s.aadhaar).replace(/^'/, "");

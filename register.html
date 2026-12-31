@@ -209,11 +209,16 @@
           <div class="reg-row">
             <div class="reg-field">
               <label for="coachName">Coach's Name <span class="req">*</span></label>
-              <input type="text" id="coachName" name="coachName" placeholder="Full name of skating coach" required />
+              <select id="coachName" name="coachName" required style="padding: 0.7rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: rgba(15,23,42,0.6); color: #fff; width: 100%;">
+                <option value="">-- Loading Coaches… --</option>
+                <option value="Other / Self">Other / Self</option>
+              </select>
+              <small id="coachSelectHint" style="display:block; margin-top:0.3rem; font-size:0.76rem; color:#9ca3af;">Select your coach from the list or choose <strong>Other / Self</strong>.</small>
             </div>
             <div class="reg-field">
               <label for="coachMobile">Coach's Contact Number <span class="req">*</span></label>
               <input type="tel" id="coachMobile" name="coachMobile" placeholder="10-digit coach mobile number" maxlength="10" required />
+              <small id="coachMobileHint" style="display:block; margin-top:0.3rem; font-size:0.76rem; color:#9ca3af;">Auto-filled when an existing coach is selected.</small>
             </div>
           </div>
         </fieldset>
@@ -404,7 +409,7 @@
 
   <script src="admin-config.js" defer></script>
   <script src="config.js" defer></script>
-  <script src="register.js?v=20261231-1" defer></script>
+  <script src="register.js?v=20261231-2" defer></script>
 
   <!-- Floating Go to Top Button -->
   <button type="button" id="backToTopBtn" class="back-to-top-btn" title="Back to Top" aria-label="Back to Top">

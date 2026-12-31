@@ -392,6 +392,54 @@ function doGet(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
+    if (action === "get_coaches") {
+      const coachMap = {};
+      const ignored = { "n/a": 1, "na": 1, "none": 1, "nil": 1, "self": 1, "other": 1, "other / self": 1, "other/self": 1, "-": 1 };
+      const allSheets = ss.getSheets();
+      for (let s = 0; s < allSheets.length; s++) {
+        const sheet = allSheets[s];
+        const sName = String(sheet.getName() || "").toLowerCase();
+        if (!sName.includes("registrations")) continue;
+        const data = sheet.getDataRange().getValues();
+        if (data.length <= 1) continue;
+        const headers = data[0].map(h => String(h || "").trim().toLowerCase());
+        const nameIdx = headers.findIndex(h => h.includes("coach name") || h.includes("coach's name"));
+        const mobIdx = headers.findIndex(h => h.includes("coach mobile") || h.includes("coach contact") || h.includes("coach phone"));
+        if (nameIdx === -1) continue;
+        for (let r = 1; r < data.length; r++) {
+          const rawName = String(data[r][nameIdx] || "").trim().replace(/\s+/g, " ");
+          const key = rawName.toLowerCase();
+          if (!rawName || rawName.length < 2 || ignored[key]) continue;
+          const rawMob = mobIdx !== -1 ? String(data[r][mobIdx] || "").replace(/^'/, "").replace(/\D/g, "").slice(-10) : "";
+          if (!coachMap[key]) {
+            coachMap[key] = { name: rawName, mobileCounts: {}, lastMobile: "" };
+          }
+          if (rawMob.length === 10) {
+            coachMap[key].mobileCounts[rawMob] = (coachMap[key].mobileCounts[rawMob] || 0) + 1;
+            coachMap[key].lastMobile = rawMob;
+          }
+        }
+      }
+      const coaches = Object.keys(coachMap).map(k => {
+        const entry = coachMap[k];
+        let bestMob = entry.lastMobile || "";
+        let bestCount = -1;
+        Object.keys(entry.mobileCounts).forEach(m => {
+          if (entry.mobileCounts[m] > bestCount || (entry.mobileCounts[m] === bestCount && m === entry.lastMobile)) {
+            bestCount = entry.mobileCounts[m];
+            bestMob = m;
+          }
+        });
+        return { name: entry.name, mobile: bestMob };
+      }).sort((a, b) => a.name.localeCompare(b.name));
+
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "ok",
+        count: coaches.length,
+        coaches: coaches
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
     if (action === "check_duplicate") {
       const reqType = String((e && e.parameter.type) || "").trim().toLowerCase();
       const eventName = String((e && e.parameter.eventName) || (e && e.parameter.sheetName) || "").trim();
