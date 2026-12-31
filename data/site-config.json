@@ -508,5 +508,31 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-30T16:21:06.603Z"
+  "lastUpdated": "2026-12-31T06:15:16.370Z",
+  "downloads": [
+    {
+      "id": "dl_1798697712015",
+      "title": "64th UP State Chmapionship Certificates",
+      "category": "Certificates",
+      "date": "30 October 2026",
+      "url": "https://res.cloudinary.com/igjmhsju/image/upload/v1798696824/64th_STATE_CERTIFICATES_2026_SPEED_qtwhrt.pdf",
+      "size": "",
+      "fileType": "pdf",
+      "description": "Certificates of all from 64th UP State Championship 2026 organised by UPRSA",
+      "archived": false,
+      "displayOrder": 1
+    },
+    {
+      "id": "dl_1798697608442",
+      "title": "7th Open UP State Championship (Flat Track)",
+      "category": "Certificates",
+      "date": "25 July 2026",
+      "url": "https://res.cloudinary.com/igjmhsju/image/upload/v1798696730/7TH_UP_OPEN_UTTAR_PRADESH_CERTIFICATES_j4jd3o.pdf",
+      "size": "",
+      "fileType": "pdf",
+      "description": "Certificates of Moradabad skaters of 7th Open UP State Championship (Flat Track)",
+      "archived": false,
+      "displayOrder": 2
+    }
+  ]
 }
