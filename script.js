@@ -6,13 +6,34 @@
 function initInteractions() {
 
   /* ── Navbar scroll & mobile drawer (Document Event Delegation) ── */
-  window.addEventListener('scroll', () => {
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let scrollRafId = null;
+  function updateStudioScrollEffects() {
+    scrollRafId = null;
+    const y = window.scrollY || 0;
     const navbar = document.getElementById('navbar');
     const scrollHint = document.querySelector('.hero-scroll-hint');
-    if (navbar) navbar.classList.toggle('scrolled', window.scrollY > 50);
-    if (scrollHint) scrollHint.classList.toggle('hidden', window.scrollY > 80);
+    if (navbar) navbar.classList.toggle('scrolled', y > 40);
+    if (scrollHint) scrollHint.classList.toggle('hidden', y > 80);
     updateActiveNavLink();
-  });
+
+    if (!prefersReducedMotion) {
+      const skateImg = document.getElementById('studioSkateImg');
+      const heroEl = document.getElementById('home');
+      if (skateImg && heroEl) {
+        const progress = Math.min(1, Math.max(0, y / Math.max(1, heroEl.offsetHeight)));
+        const tx = progress * -22;
+        const ty = progress * 44;
+        const rot = progress * -5.5;
+        const sc = 1 + progress * 0.08;
+        skateImg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      }
+    }
+  }
+  window.addEventListener('scroll', () => {
+    if (scrollRafId === null) scrollRafId = requestAnimationFrame(updateStudioScrollEffects);
+  }, { passive: true });
+  updateStudioScrollEffects();
 
   function ensureNavElementsPortaled() {
     const navLinks = document.getElementById('navLinks');

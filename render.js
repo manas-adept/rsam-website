@@ -390,19 +390,21 @@ function renderNavbar() {
 function renderHero() {
   if (!CONFIG.sections.hero.enabled) return;
 
-  const { hero } = CONFIG;
-  const ctaButtons = hero.cta.map(b =>
-    `<a href="${b.href}" class="btn-${b.style}">${b.label}</a>`
-  ).join("");
+  const { hero, about } = CONFIG;
+  const stats = (about && Array.isArray(about.stats)) ? about.stats : [
+    { value: 250, unit: "+", label: "Registered Athletes" },
+    { value: 30,  unit: "+", label: "Championships" },
+    { value: 100, unit: "+", label: "Medals Won" }
+  ];
 
-  // Collect all images from highlights marked for homepage carousel
+  // Collect all images from highlights marked for homepage carousel (if any)
   const carouselImages = (window.HIGHLIGHTS || [])
     .filter(h => h.homepage_carousel)
     .flatMap(h => Array.isArray(h.images) ? h.images : [h.images])
     .filter(Boolean);
 
-  const carouselHTML = carouselImages.length ? `
-    <div class="hero-carousel" id="heroCarousel">
+  const heroVisualHTML = carouselImages.length ? `
+    <div class="hero-carousel studio-hero-carousel" id="heroCarousel">
       <div class="hero-carousel-track" id="heroCarouselTrack">
         ${carouselImages.map((src, i) => `
           <div class="hero-carousel-slide${i === 0 ? ' active' : ''}">
@@ -413,36 +415,85 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="skater-bg" aria-hidden="true">
-      <img src="${hero.skaterImage}" alt="" class="skater-bg-img"/>
+    <div class="studio-hero-visual" id="studioHeroVisual" aria-hidden="true">
+      <img
+        src="assets/branding/hero-speed-skate.jpg"
+        alt="Aerodynamic RSAM inline speed skate"
+        class="studio-skate-img"
+        id="studioSkateImg"
+        loading="eager"
+        decoding="async"
+        onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';this.classList.add('is-fallback');}"
+      />
+      <div class="studio-skate-shadow"></div>
     </div>`;
 
+  const s0 = stats[0] || { value: 250, unit: "+", label: "Registered Athletes" };
+  const s1 = stats[1] || { value: 30, unit: "+", label: "Championships" };
+  const s2 = stats[2] || { value: 100, unit: "+", label: "Medals Won" };
+
   mount("app-hero", `
-    <section class="hero" id="home">
-      <div class="hero-ambient-bg" aria-hidden="true">
-        <div class="hero-glow hero-glow--blue"></div>
-        <div class="hero-glow hero-glow--pink"></div>
-        <div class="hero-grid-lines"></div>
-        <div class="hero-vignette"></div>
-      </div>
-
-      <div class="hero-inner">
-        <div class="hero-content">
-          <div class="hero-badge">${hero.badge}</div>
-          <h1 class="hero-title">
-            <span class="word-roll">${hero.titleLine1}</span>
-            <br/>
-            <span class="hero-name">${hero.titleLine2}</span>
-          </h1>
-          <p class="hero-desc">${hero.description}</p>
-          <div class="hero-cta">${ctaButtons}</div>
+    <section class="hero studio-hero" id="home">
+      <div class="studio-hero-stage">
+        <div class="studio-hero-bg" aria-hidden="true"></div>
+        <div class="container studio-hero-grid">
+          <div class="studio-hero-copy">
+            <span class="studio-kicker">
+              <span class="studio-kicker-dot" aria-hidden="true"></span>
+              ${hero.badge}
+            </span>
+            <h1 class="studio-hero-title">
+              <span>BUILT</span>
+              <span>FOR</span>
+              <span class="studio-title-accent">SPEED</span>
+            </h1>
+            <p class="studio-hero-desc">${hero.description}</p>
+            <div class="studio-hero-actions">
+              <a href="register.html" class="studio-btn-primary">
+                <span>Register Now</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a href="#news" class="studio-btn-text">Explore Updates</a>
+            </div>
+          </div>
+          ${heroVisualHTML}
         </div>
-        ${carouselHTML}
+        <div class="studio-scroll-dots" aria-hidden="true">
+          <span class="active"></span><span></span><span></span><span></span>
+        </div>
       </div>
 
-      <div class="hero-scroll-hint">
-        <div class="scroll-dot"></div>
-        <span>Scroll to explore</span>
+      <div class="studio-hero-strip" role="region" aria-label="RSAM Key Highlights">
+        <div class="container studio-strip-grid">
+          <div class="studio-strip-item">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <div>
+              <strong>${s0.value}${s0.unit} ${s0.label.toUpperCase()}</strong>
+              <span>Active district skating roster</span>
+            </div>
+          </div>
+          <div class="studio-strip-item">
+            <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+            <div>
+              <strong>${s1.value}${s1.unit} ${s1.label.toUpperCase()}</strong>
+              <span>District, state &amp; open meets</span>
+            </div>
+          </div>
+          <div class="studio-strip-item">
+            <i class="fa-solid fa-medal" aria-hidden="true"></i>
+            <div>
+              <strong>${s2.value}${s2.unit} ${s2.label.toUpperCase()}</strong>
+              <span>State &amp; national podium finishes</span>
+            </div>
+          </div>
+          <div class="studio-strip-item">
+            <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+            <div>
+              <strong>UPRSA · RSFI</strong>
+              <span>Official district governing body</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   `);

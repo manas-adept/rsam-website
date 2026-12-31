@@ -1059,3 +1059,28 @@
   background: #007BA7 !important;
   color: #FFFFFF !important;
 }
+
+
+/* Studio Monochrome Light Mode Refinements */
+[data-theme="light"] body { background: #F4F5F6 !important; color: #0A0A0A !important; }
+[data-theme="light"] .admin-auth-card,
+[data-theme="light"] .dash-card,
+[data-theme="light"] .admin-item-card,
+[data-theme="light"] .admin-modal {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(10, 10, 10, 0.1) !important;
+  box-shadow: 0 6px 20px rgba(10, 10, 10, 0.04) !important;
+  color: #0A0A0A !important;
+}
+[data-theme="light"] .admin-tab-btn.active {
+  background: #0A0A0A !important;
+  border-color: #0A0A0A !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+[data-theme="light"] .admin-batch-bar {
+  background: #0A0A0A !important;
+  color: #FFFFFF !important;
+  border: 1px solid #0A0A0A !important;
+  border-left: 3px solid #FF2D95 !important;
+}
