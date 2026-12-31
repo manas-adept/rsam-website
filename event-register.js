@@ -604,8 +604,55 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
   syncEvtSubmitBtnState();
 
+  function showEventDuplicateModal({ eventName, regNumber, eventRegNo, message }) {
+    let modal = document.getElementById("evtDupNoticeModal");
+    if (!modal) {
+      modal = document.createElement("div");
+      modal.id = "evtDupNoticeModal";
+      modal.className = "reg-modal-overlay";
+      modal.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:999999; display:flex; align-items:center; justify-content:center; padding:1rem;";
+      document.body.appendChild(modal);
+    }
+    const safeReg = escapeHTML(regNumber || "Existing");
+    const safeChest = eventRegNo ? escapeHTML(eventRegNo) : "";
+    const safeEvent = escapeHTML(eventName || "this event");
+    const safeMsg = escapeHTML(message || `Only one entry per RSAM Registration Number is allowed for ${eventName || 'this event'}.`);
+    modal.innerHTML = `
+      <div class="reg-modal" style="max-width:460px; width:100%; background:#14151f; border:1px solid rgba(245,158,11,0.45); border-radius:16px; padding:1.6rem; text-align:center; color:#f8fafc; box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+        <div style="width:54px; height:54px; border-radius:50%; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.4); color:#fbbf24; font-size:1.6rem; display:flex; align-items:center; justify-content:center; margin:0 auto 0.9rem;">⚠️</div>
+        <h3 style="margin:0 0 0.5rem; font-size:1.3rem; color:#fff;">Already Registered for ${safeEvent}</h3>
+        <p style="margin:0 0 1rem; font-size:0.9rem; color:#cbd5e1; line-height:1.55;">${safeMsg}</p>
+        <div style="background:rgba(245,158,11,0.1); border:1px dashed rgba(245,158,11,0.5); border-radius:10px; padding:0.85rem; margin-bottom:1.1rem;">
+          <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:#fbbf24; margin-bottom:0.25rem;">RSAM Registration Number</div>
+          <div style="display:flex; align-items:center; justify-content:center; gap:0.6rem; flex-wrap:wrap;">
+            <strong style="font-size:1.35rem; color:#fff; letter-spacing:0.05em;">${safeReg}</strong>
+            <button type="button" id="evtDupCopyBtn" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:0.25rem 0.65rem; border-radius:6px; cursor:pointer; font-size:0.78rem; font-weight:600;">Copy</button>
+          </div>
+          ${safeChest ? `<div style="margin-top:0.45rem; font-size:0.85rem; color:#34d399;">Event Reg / Chest No: <strong>${safeChest}</strong></div>` : ''}
+        </div>
+        <button type="button" id="evtDupCloseBtn" class="btn-modal-secondary" style="padding:0.55rem 1.4rem; font-size:0.88rem;">Close</button>
+      </div>
+    `;
+    modal.hidden = false;
+    modal.style.display = "flex";
+    const closeFn = () => { modal.hidden = true; modal.style.display = "none"; };
+    const closeBtn = modal.querySelector("#evtDupCloseBtn");
+    if (closeBtn) closeBtn.onclick = closeFn;
+    modal.onclick = (ev) => { if (ev.target === modal) closeFn(); };
+    const copyBtn = modal.querySelector("#evtDupCopyBtn");
+    if (copyBtn) {
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(String(regNumber || ""));
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+        } catch (e) {}
+      };
+    }
+  }
+
   // 2. Handle Event Registration Form Submission
-  evtForm.addEventListener("submit", (e) => {
+  evtForm.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     if (!verifiedSkater) {
@@ -628,11 +675,39 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     discError.hidden = true;
 
+    const targetEventName = activeEvConfig.title || activeEvConfig.name || "Championship Event";
+
+    // Pre-check strictly inside this event's Google Sheet: 1 entry per RSAM Reg No
+    if (SHEET_URL && verifiedSkater.regNumber) {
+      try {
+        evtSubmitBtn.disabled = true;
+        const dupUrl = `${SHEET_URL}?action=check_duplicate&type=event_registration&eventName=${encodeURIComponent(targetEventName)}&regNumber=${encodeURIComponent(verifiedSkater.regNumber)}`;
+        const dupRes = await fetch(dupUrl);
+        if (dupRes.ok) {
+          const dupData = await dupRes.json();
+          if (dupData && (dupData.exists || dupData.status === "duplicate")) {
+            showEventDuplicateModal({
+              eventName: targetEventName,
+              regNumber: dupData.regNumber || verifiedSkater.regNumber,
+              eventRegNo: dupData.eventRegNo || (dupData.skater && dupData.skater.eventRegNo) || "",
+              message: `This RSAM Registration Number is already registered for ${targetEventName}. Only one entry per RSAM Registration Number is allowed per event/championship.`
+            });
+            syncEvtSubmitBtnState();
+            return;
+          }
+        }
+      } catch (dupErr) {
+        console.warn("[Event Duplicate Pre-check Warning]", dupErr);
+      } finally {
+        syncEvtSubmitBtnState();
+      }
+    }
+
     // Build event payload
     const eventPayload = {
       type: "event_registration",
       eventId: activeEvConfig.id || "evt_district_2026",
-      eventName: activeEvConfig.title || activeEvConfig.name || "Championship Event",
+      eventName: targetEventName,
       year: activeEvConfig.year || "2026",
       regNumber: verifiedSkater.regNumber,
       skaterName: verifiedSkater.skaterName,
@@ -1144,10 +1219,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         try {
           const resText = await sheetRes.text();
           const resData = JSON.parse(resText);
-          if (resData && (resData.status === "ok" || resData.eventRegNo || resData.regNumber)) {
+          if (resData && (resData.status === "ok" || resData.eventRegNo || resData.regNumber) && resData.status !== "duplicate" && resData.errorType !== "duplicate") {
             isRecordedInSheet = true;
             if (resData.eventRegNo) payload.eventRegNo = resData.eventRegNo;
             if (resData.regNumber) payload.regNumber = resData.regNumber;
+          } else if (resData && (resData.status === "duplicate" || resData.errorType === "duplicate")) {
+            showEventDuplicateModal({
+              eventName: payload.eventName,
+              regNumber: resData.regNumber || payload.regNumber,
+              eventRegNo: resData.eventRegNo || "",
+              message: resData.message || `This RSAM Registration Number is already registered for ${payload.eventName}. Only one entry per RSAM Registration Number is allowed.`
+            });
+            evtSubmitBtn.disabled = false;
+            evtSubmitBtn.querySelector(".submit-text").hidden = false;
+            evtSubmitBtn.querySelector(".submit-spinner").hidden = true;
+            return;
           } else if (resData && resData.status === "error") {
             console.error("[Google Sheet Event Post Return Error]", resData);
             alert(resData.message || "⚠️ Event Registration Error: Could not record entry in Google Sheet.");

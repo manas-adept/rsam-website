@@ -201,6 +201,10 @@ function doGet(e) {
       const statusIdx     = findHeaderIndex(["payment status", "status"], 19);
       const amtIdx        = findHeaderIndex(["amount paid", "amount"], 20);
       const photoIdx      = findHeaderIndex(["photo", "picture", "avatar"], 21);
+      const aadhaarProofIdx = findHeaderIndex(["aadhaar proof url", "address proof url", "aadhaar proof", "address proof", "id proof"], 22);
+      const dobProofIdx   = findHeaderIndex(["dob proof url", "dob proof", "birth cert", "date of birth proof"], 23);
+      const rsfiRegIdx    = findHeaderIndex(["rsfi reg no", "rsfi registration no", "rsfi registration number", "rsfi number", "rsfi no"], -1);
+      const rsfiDocIdx    = findHeaderIndex(["rsfi document url", "rsfi doc url", "rsfi document", "rsfi proof", "rsfi cert"], -1);
       const proofIdx      = findHeaderIndex(["screenshot", "payment proof", "proof url", "receipt"], -1);
       const resultIdx     = findHeaderIndex(["result", "results", "award", "position", "rank", "medal", "performance"], -1);
       const rink1Idx      = findHeaderIndex(["rink race 1", "race 1", "rink 1"], -1);
@@ -252,6 +256,10 @@ function doGet(e) {
         amountPaid: amtIdx !== -1 ? String(data[i][amtIdx] || "").replace(/[^0-9.]/g, "") : "",
         paymentScreenshot: proofIdx !== -1 ? String(data[i][proofIdx] || "") : "",
         photoUrl: photoIdx !== -1 ? String(data[i][photoIdx] || "") : "",
+        aadhaarProofUrl: aadhaarProofIdx !== -1 && data[i][aadhaarProofIdx] !== undefined ? String(data[i][aadhaarProofIdx] || "").trim() : "",
+        dobProofUrl: dobProofIdx !== -1 && data[i][dobProofIdx] !== undefined ? String(data[i][dobProofIdx] || "").trim() : "",
+        rsfiRegNo: rsfiRegIdx !== -1 && data[i][rsfiRegIdx] !== undefined ? String(data[i][rsfiRegIdx] || "").trim() : "",
+        rsfiDocUrl: rsfiDocIdx !== -1 && data[i][rsfiDocIdx] !== undefined ? String(data[i][rsfiDocIdx] || "").trim() : "",
         result: resultIdx !== -1 ? String(data[i][resultIdx] || "").trim() : "",
         rinkRace1: rink1Idx !== -1 ? String(data[i][rink1Idx] || "") : "",
         rinkRace2: rink2Idx !== -1 ? String(data[i][rink2Idx] || "") : ""
@@ -385,14 +393,41 @@ function doGet(e) {
     }
 
     if (action === "check_duplicate") {
-      const sName = e && e.parameter.skaterName ? e.parameter.skaterName : "";
-      const sAge = e && e.parameter.age ? e.parameter.age : "";
-      const sMob = e && e.parameter.mobile ? e.parameter.mobile : "";
-      const dup = findDuplicateRegistration(ss, sName, sAge, sMob);
+      const reqType = String((e && e.parameter.type) || "").trim().toLowerCase();
+      const eventName = String((e && e.parameter.eventName) || (e && e.parameter.sheetName) || "").trim();
+      const regNo = String((e && e.parameter.regNumber) || "").trim().toUpperCase();
+      const year = String((e && e.parameter.year) || "2026").trim();
+
+      // Event / Championship duplicate check: 1 entry per RSAM Reg No in the respective event sheet
+      if (reqType === "event_registration" || (eventName && regNo && reqType !== "annual")) {
+        const eventSheet = eventName ? ss.getSheetByName(eventName) : null;
+        const dup = eventSheet ? findEventDuplicateInSheet(eventSheet, regNo) : null;
+        if (dup) {
+          return ContentService.createTextOutput(JSON.stringify({
+            status: "duplicate",
+            exists: true,
+            regNumber: dup.regNumber,
+            eventRegNo: dup.eventRegNo,
+            skater: dup
+          })).setMimeType(ContentService.MimeType.JSON);
+        }
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "ok",
+          exists: false
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
+
+      // Annual Registration duplicate check: strictly in "Registrations <year>" by Mobile AND Aadhaar
+      const sMob = (e && e.parameter.mobile) ? e.parameter.mobile : "";
+      const sAadhaar = (e && e.parameter.aadhaar) ? e.parameter.aadhaar : "";
+      const targetTab = (e && e.parameter.sheetName) ? e.parameter.sheetName : ("Registrations " + year);
+      const annualSheet = ss.getSheetByName(targetTab);
+      const dup = annualSheet ? findAnnualDuplicateInSheet(annualSheet, sMob, sAadhaar) : null;
       if (dup) {
         return ContentService.createTextOutput(JSON.stringify({
           status: "duplicate",
           exists: true,
+          regNumber: dup.regNumber,
           skater: dup
         })).setMimeType(ContentService.MimeType.JSON);
       }
@@ -410,49 +445,91 @@ function doGet(e) {
   }
 }
 
-function findDuplicateRegistration(ss, skaterName, age, mobile) {
-  if (!ss || !skaterName || !mobile) return null;
-  const cleanName = String(skaterName).trim().toLowerCase();
-  const cleanMob = String(mobile).replace(/\D/g, "").slice(-10);
-  const cleanAge = String(age || "").trim();
+function findAnnualDuplicateInSheet(sheet, mobile, aadhaar) {
+  if (!sheet) return null;
+  const cleanMob = String(mobile || "").replace(/\D/g, "").slice(-10);
+  const cleanAadhaar = String(aadhaar || "").replace(/\D/g, "");
+  if (cleanMob.length !== 10 || cleanAadhaar.length !== 12) return null;
 
-  if (!cleanName || cleanMob.length < 10) return null;
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return null;
 
-  const sheets = ss.getSheets();
-  for (let s = 0; s < sheets.length; s++) {
-    const sheet = sheets[s];
-    const data = sheet.getDataRange().getValues();
-    if (data.length <= 1) continue;
+  const headers = data[0].map(h => String(h || "").trim().toLowerCase());
+  const nameIdx = headers.findIndex(h => h.includes("skater name") || h.includes("athlete name") || h === "name");
+  const mobIdx = headers.findIndex(h => h.includes("mobile") || h.includes("contact") || h.includes("phone"));
+  const aadhaarIdx = headers.findIndex(h => h.includes("aadhaar") || h.includes("adhar"));
+  const regNoIdx = headers.findIndex(h => h.includes("rsam reg") || (h.includes("reg no") && !h.includes("event reg")) || (h.includes("registration no") && !h.includes("rsfi")));
 
-    const headers = data[0].map(h => String(h).trim().toLowerCase());
-    const nameIdx = headers.findIndex(h => h.includes("skater name") || h.includes("athlete name") || h === "name");
-    const mobIdx = headers.findIndex(h => h.includes("mobile number") || h.includes("contact") || h.includes("phone"));
-    const ageIdx = headers.findIndex(h => h === "age" || h.includes("age group"));
-    const regNoIdx = headers.findIndex(h => h.includes("rsam reg") || h.includes("reg no") || h.includes("registration no"));
+  if (mobIdx === -1 || aadhaarIdx === -1) return null;
 
-    if (nameIdx === -1 || mobIdx === -1) continue;
-
-    for (let r = 1; r < data.length; r++) {
-      const row = data[r];
-      const rName = String(row[nameIdx] || "").trim().toLowerCase();
-      const rMob = String(row[mobIdx] || "").replace(/\D/g, "").slice(-10);
-      const rAge = ageIdx !== -1 ? String(row[ageIdx] || "").trim() : "";
-      const rRegNo = regNoIdx !== -1 ? String(row[regNoIdx] || "").trim() : "";
-
-      if (rName === cleanName && rMob === cleanMob) {
-        if (!cleanAge || !rAge || cleanAge === rAge || Math.abs(parseFloat(cleanAge) - parseFloat(rAge)) <= 1) {
-          return {
-            sheetName: sheet.getName(),
-            skaterName: row[nameIdx],
-            mobile: row[mobIdx],
-            age: row[ageIdx],
-            regNumber: rRegNo
-          };
-        }
-      }
+  for (let r = 1; r < data.length; r++) {
+    const row = data[r];
+    const rMob = String(row[mobIdx] || "").replace(/\D/g, "").slice(-10);
+    const rAadhaar = String(row[aadhaarIdx] || "").replace(/\D/g, "");
+    if (rMob === cleanMob && rAadhaar === cleanAadhaar) {
+      return {
+        sheetName: sheet.getName(),
+        rowNumber: r + 1,
+        skaterName: nameIdx !== -1 ? String(row[nameIdx] || "") : "",
+        mobile: rMob,
+        aadhaar: rAadhaar,
+        regNumber: regNoIdx !== -1 ? String(row[regNoIdx] || "").trim() : ""
+      };
     }
   }
   return null;
+}
+
+function findEventDuplicateInSheet(sheet, regNumber) {
+  if (!sheet) return null;
+  const cleanReg = String(regNumber || "").trim().toUpperCase();
+  if (!cleanReg) return null;
+
+  const data = sheet.getDataRange().getValues();
+  if (data.length <= 1) return null;
+
+  const headers = data[0].map(h => String(h || "").trim().toLowerCase());
+  const regNoIdx = headers.findIndex(h => h.includes("rsam reg") || (h.includes("reg no") && !h.includes("event reg")) || (h.includes("registration no") && !h.includes("rsfi")));
+  const eventRegIdx = headers.findIndex(h => h.includes("event reg") || h.includes("chest") || h.includes("bib"));
+  const nameIdx = headers.findIndex(h => h.includes("skater name") || h.includes("athlete name") || h === "name");
+  const discIdx = headers.findIndex(h => h.includes("discipline"));
+  const statusIdx = headers.findIndex(h => h.includes("payment status") || h === "status");
+
+  if (regNoIdx === -1) return null;
+
+  for (let r = 1; r < data.length; r++) {
+    const row = data[r];
+    const rReg = String(row[regNoIdx] || "").trim().toUpperCase();
+    if (rReg === cleanReg) {
+      return {
+        sheetName: sheet.getName(),
+        rowNumber: r + 1,
+        regNumber: String(row[regNoIdx] || "").trim(),
+        eventRegNo: eventRegIdx !== -1 ? String(row[eventRegIdx] || "").trim() : "",
+        skaterName: nameIdx !== -1 ? String(row[nameIdx] || "") : "",
+        discipline: discIdx !== -1 ? String(row[discIdx] || "") : "",
+        paymentStatus: statusIdx !== -1 ? String(row[statusIdx] || "") : ""
+      };
+    }
+  }
+  return null;
+}
+
+function ensureHeaderColumn(sheet, headerLabel) {
+  const lastCol = Math.max(1, sheet.getLastColumn());
+  const headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || "").trim().toLowerCase());
+  const target = String(headerLabel || "").trim().toLowerCase();
+  const existingIdx = headers.findIndex(h => h === target);
+  if (existingIdx !== -1) return existingIdx + 1; // 1-indexed
+  const newCol = lastCol + 1;
+  sheet.getRange(1, newCol).setValue(headerLabel);
+  return newCol;
+}
+
+function findDuplicateRegistration(ss, skaterName, age, mobile, aadhaar, targetSheetName) {
+  const targetSheet = targetSheetName ? ss.getSheetByName(targetSheetName) : ss.getSheetByName("Registrations 2026");
+  if (!targetSheet) return null;
+  return findAnnualDuplicateInSheet(targetSheet, mobile, aadhaar);
 }
 
 function getSpreadsheet() {
@@ -509,6 +586,10 @@ function doPost(e) {
         .setMimeType(ContentService.MimeType.JSON);
     }
 
+    const lock = LockService.getScriptLock();
+    try { lock.waitLock(15000); } catch (lockErr) {}
+
+    try {
     // Check if Event Registration
     if (data.type === "event_registration") {
       const eventTabName = data.eventName || "District Championship 2026";
@@ -546,7 +627,20 @@ function doPost(e) {
         ]);
       }
 
-      const rsamRegNo = data.regNumber || "R260918611";
+      const rsamRegNo = String(data.regNumber || "R260918611").trim().toUpperCase();
+
+      // Enforce strictly 1 entry per RSAM Registration Number per Event / Championship sheet
+      const eventDup = findEventDuplicateInSheet(eventSheet, rsamRegNo);
+      if (eventDup) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "duplicate",
+          errorType: "duplicate",
+          regNumber: eventDup.regNumber,
+          eventRegNo: eventDup.eventRegNo,
+          sheetName: eventDup.sheetName,
+          message: "You are already registered for " + eventTabName + " with RSAM Registration No: " + eventDup.regNumber + (eventDup.eventRegNo ? " (Event Reg / Chest No: " + eventDup.eventRegNo + ")" : "") + ". Only one entry per RSAM Registration Number is allowed per event."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
       
       // Generate 100% Unique Sequential 3-Digit Event Chest Registration Number per Event starting from 100
       const currentEventRows = Math.max(1, eventSheet.getLastRow());
@@ -606,19 +700,7 @@ function doPost(e) {
       })).setMimeType(ContentService.MimeType.JSON);
     }
 
-    // Standard Annual Registration
-    if (!data.isRenewal && !data.allowDuplicate) {
-      const dup = findDuplicateRegistration(ss, data.skaterName, data.age, data.mobile);
-      if (dup) {
-        return ContentService.createTextOutput(JSON.stringify({
-          status: "error",
-          errorType: "duplicate",
-          regNumber: dup.regNumber,
-          message: "⚠️ Registration Error: A skater with Name '" + data.skaterName + "', Age '" + data.age + "', and Contact Number '" + data.mobile + "' is already registered in RSAM (" + dup.sheetName + ", Reg No: " + (dup.regNumber || "N/A") + "). Multiple registrations for the same skater are not allowed."
-        })).setMimeType(ContentService.MimeType.JSON);
-      }
-    }
-
+    // Standard Annual Registration (strictly check respective "Registrations <year>" sheet)
     const year = String(data.year || "2026");
     const targetTabName = "Registrations " + year;
     let sheet = ss.getSheetByName(targetTabName);
@@ -651,8 +733,23 @@ function doPost(e) {
         "Amount Paid",
         "Skater Photo URL",
         "Address Proof URL",
-        "DOB Proof URL"
+        "DOB Proof URL",
+        "RSFI Reg No",
+        "RSFI Document URL"
       ]);
+    }
+
+    if (!data.isRenewal && !data.allowDuplicate) {
+      const dup = findAnnualDuplicateInSheet(sheet, data.mobile, data.aadhaar);
+      if (dup) {
+        return ContentService.createTextOutput(JSON.stringify({
+          status: "duplicate",
+          errorType: "duplicate",
+          regNumber: dup.regNumber,
+          sheetName: dup.sheetName,
+          message: "You are already registered for " + year + " with RSAM Registration Number: " + (dup.regNumber || "Existing") + ". Please use this RSAM Registration Number instead of submitting a duplicate registration."
+        })).setMimeType(ContentService.MimeType.JSON);
+      }
     }
 
     let regNumber = data.regNumber;
@@ -667,16 +764,19 @@ function doPost(e) {
       regNumber = `R${dateKey}${paddedSeq}`;
     }
 
-    function saveFile(fileObj, namePrefix) {
-      if (!fileObj || !fileObj.data) return "—";
-      return saveFileToDrive(fileObj, namePrefix);
+    function saveFile(fileObj, namePrefix, fallbackUrl) {
+      if (fileObj && fileObj.data) return saveFileToDrive(fileObj, namePrefix);
+      if (fallbackUrl && String(fallbackUrl).trim().startsWith("http")) return String(fallbackUrl).trim();
+      return "—";
     }
 
-    const photoUrl   = saveFile(data.skaterPhoto, regNumber + "_Photo");
-    const aadhaarUrl = saveFile(data.aadhaarProof, regNumber + "_AddressProof");
-    const dobUrl     = saveFile(data.dobProof, regNumber + "_DOBProof");
+    const photoUrl   = saveFile(data.skaterPhoto, regNumber + "_Photo", data.existingPhotoUrl);
+    const aadhaarUrl = saveFile(data.aadhaarProof, regNumber + "_AddressProof", data.existingAadhaarProofUrl);
+    const dobUrl     = saveFile(data.dobProof, regNumber + "_DOBProof", data.existingDobProofUrl);
+    const rsfiDocUrl = saveFile(data.rsfiDocument, regNumber + "_RSFIDoc", data.existingRsfiDocUrl);
+    const rsfiRegNo  = String(data.rsfiRegNo || "").trim();
 
-    sheet.appendRow([
+    const rowValues = [
       new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
       regNumber,
       data.year || "2026",
@@ -701,7 +801,16 @@ function doPost(e) {
       photoUrl,
       aadhaarUrl,
       dobUrl
-    ]);
+    ];
+
+    sheet.appendRow(rowValues);
+    const newRowIdx = sheet.getLastRow();
+
+    // Ensure optional RSFI columns exist even on older sheets created before RSFI fields were added
+    const rsfiRegCol = ensureHeaderColumn(sheet, "RSFI Reg No");
+    const rsfiDocCol = ensureHeaderColumn(sheet, "RSFI Document URL");
+    if (rsfiRegNo) sheet.getRange(newRowIdx, rsfiRegCol).setValue("'" + rsfiRegNo);
+    if (rsfiDocUrl && rsfiDocUrl !== "—") sheet.getRange(newRowIdx, rsfiDocCol).setValue(rsfiDocUrl);
 
     if (OPENWA_SERVER_URL && !OPENWA_SERVER_URL.includes("localhost")) {
       data.regNumber = regNumber;
@@ -719,8 +828,13 @@ function doPost(e) {
       photoUrl: photoUrl,
       aadhaarUrl: aadhaarUrl,
       dobUrl: dobUrl,
+      rsfiRegNo: rsfiRegNo,
+      rsfiDocUrl: rsfiDocUrl,
       mailSent: mailStatus
     })).setMimeType(ContentService.MimeType.JSON);
+    } finally {
+      try { lock.releaseLock(); } catch (relErr) {}
+    }
 
   } catch(err) {
     Logger.log("Error in doPost: " + err.toString());

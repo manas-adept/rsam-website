@@ -218,6 +218,92 @@ function bindFileDrop(inputId, nameId, dropId) {
 }
 bindFileDrop("aadhaarProof", "aadhaarFileName", "aadhaarDrop");
 bindFileDrop("dobProof",     "dobFileName",     "dobDrop");
+bindFileDrop("rsfiDocument", "rsfiFileName",    "rsfiDrop");
+
+let existingDocs = {
+  photoUrl: "",
+  aadhaarProofUrl: "",
+  dobProofUrl: "",
+  rsfiDocUrl: "",
+  regNumber: ""
+};
+
+function setExistingDocPreview(wrapId, linkId, url) {
+  const wrap = document.getElementById(wrapId);
+  const link = document.getElementById(linkId);
+  const clean = String(url || "").trim();
+  const isValid = /^https?:\/\//i.test(clean);
+  if (wrap && link) {
+    if (isValid) {
+      link.href = clean;
+      wrap.hidden = false;
+      wrap.style.display = "flex";
+    } else {
+      link.href = "#";
+      wrap.hidden = true;
+      wrap.style.display = "none";
+    }
+  }
+}
+
+function clearExistingDocPreviews() {
+  existingDocs = { photoUrl: "", aadhaarProofUrl: "", dobProofUrl: "", rsfiDocUrl: "", regNumber: "" };
+  setExistingDocPreview("aadhaarExistingWrap", "aadhaarExistingLink", "");
+  setExistingDocPreview("dobExistingWrap", "dobExistingLink", "");
+  setExistingDocPreview("rsfiExistingWrap", "rsfiExistingLink", "");
+  const aIn = document.getElementById("aadhaarProof");
+  const dIn = document.getElementById("dobProof");
+  if (aIn) aIn.required = true;
+  if (dIn) dIn.required = true;
+}
+
+function showDuplicateRegistrationModal({ title, message, regNumber, secondaryLabel, secondaryHref }) {
+  let modal = document.getElementById("dupNoticeModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "dupNoticeModal";
+    modal.className = "reg-modal-overlay";
+    modal.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:999999; display:flex; align-items:center; justify-content:center; padding:1rem;";
+    document.body.appendChild(modal);
+  }
+  const safeReg = String(regNumber || "Existing").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const safeTitle = String(title || "Already Registered!").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const safeMsg = String(message || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  modal.innerHTML = `
+    <div class="reg-modal" style="max-width:460px; width:100%; background:#14151f; border:1px solid rgba(245,158,11,0.45); border-radius:16px; padding:1.6rem; text-align:center; color:#f8fafc; box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+      <div style="width:54px; height:54px; border-radius:50%; background:rgba(245,158,11,0.16); border:1px solid rgba(245,158,11,0.4); color:#fbbf24; font-size:1.6rem; display:flex; align-items:center; justify-content:center; margin:0 auto 0.9rem;">⚠️</div>
+      <h3 style="margin:0 0 0.5rem; font-size:1.3rem; color:#fff;">${safeTitle}</h3>
+      <p style="margin:0 0 1rem; font-size:0.9rem; color:#cbd5e1; line-height:1.55;">${safeMsg}</p>
+      <div style="background:rgba(245,158,11,0.1); border:1px dashed rgba(245,158,11,0.5); border-radius:10px; padding:0.85rem; margin-bottom:1.1rem;">
+        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.08em; color:#fbbf24; margin-bottom:0.25rem;">Your RSAM Registration Number</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:0.6rem; flex-wrap:wrap;">
+          <strong id="dupRegNoValue" style="font-size:1.35rem; color:#fff; letter-spacing:0.05em;">${safeReg}</strong>
+          <button type="button" id="dupCopyBtn" style="background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#fff; padding:0.25rem 0.65rem; border-radius:6px; cursor:pointer; font-size:0.78rem; font-weight:600;">Copy</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap;">
+        ${secondaryHref ? `<a href="${secondaryHref}" class="btn-primary" style="text-decoration:none; padding:0.55rem 1.1rem; font-size:0.88rem;">${secondaryLabel || 'Proceed'}</a>` : ''}
+        <button type="button" id="dupCloseBtn" class="btn-modal-secondary" style="padding:0.55rem 1.1rem; font-size:0.88rem;">Close</button>
+      </div>
+    </div>
+  `;
+  modal.hidden = false;
+  modal.style.display = "flex";
+  const closeFn = () => { modal.hidden = true; modal.style.display = "none"; };
+  const closeBtn = modal.querySelector("#dupCloseBtn");
+  if (closeBtn) closeBtn.onclick = closeFn;
+  modal.onclick = (ev) => { if (ev.target === modal) closeFn(); };
+  const copyBtn = modal.querySelector("#dupCopyBtn");
+  if (copyBtn) {
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(String(regNumber || ""));
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+      } catch (e) {}
+    };
+  }
+}
 
 /* ── Top Ticker Bar Auto-Hide & Renewal Switcher Logic ── */
 document.addEventListener("DOMContentLoaded", () => {
@@ -257,6 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (tabNewReg) tabNewReg.classList.add("active");
       if (renewCard) renewCard.hidden = true;
       if (renewAlert) renewAlert.hidden = true;
+      clearExistingDocPreviews();
     }
   }
 
@@ -384,11 +471,30 @@ document.addEventListener("DOMContentLoaded", () => {
           form.aadhaar.value = String(s.aadhaar).replace(/^'/, "");
           form.aadhaar.dispatchEvent(new Event("input"));
         }
+        if (form.rsfiRegNo && s.rsfiRegNo) {
+          form.rsfiRegNo.value = String(s.rsfiRegNo).replace(/^'/, "");
+        }
 
         if (s.discipline) {
           const radio = form.querySelector(`input[name="discipline"][value="${s.discipline}"]`);
           if (radio) radio.checked = true;
         }
+
+        // Preserve & display previously uploaded documents (Aadhaar Proof, DOB Proof, RSFI Doc)
+        existingDocs = {
+          regNumber: s.regNumber || "",
+          photoUrl: s.photoUrl || "",
+          aadhaarProofUrl: s.aadhaarProofUrl || s.addressProofUrl || "",
+          dobProofUrl: s.dobProofUrl || "",
+          rsfiDocUrl: s.rsfiDocUrl || ""
+        };
+        setExistingDocPreview("aadhaarExistingWrap", "aadhaarExistingLink", existingDocs.aadhaarProofUrl);
+        setExistingDocPreview("dobExistingWrap", "dobExistingLink", existingDocs.dobProofUrl);
+        setExistingDocPreview("rsfiExistingWrap", "rsfiExistingLink", existingDocs.rsfiDocUrl);
+        const aadhaarIn = document.getElementById("aadhaarProof");
+        const dobIn = document.getElementById("dobProof");
+        if (aadhaarIn && /^https?:\/\//i.test(existingDocs.aadhaarProofUrl)) aadhaarIn.required = false;
+        if (dobIn && /^https?:\/\//i.test(existingDocs.dobProofUrl)) dobIn.required = false;
 
         const photoPreview = document.getElementById("photoPreview");
         const photoFrame = document.getElementById("photoFrame");
@@ -616,20 +722,22 @@ document.getElementById("regForm").addEventListener("submit", async (e) => {
     photoFrame.classList.remove("invalid");
   }
 
-  // 3. Aadhaar proof document validation
+  // 3. Aadhaar proof document validation (optional in renewal if existing doc is already on file)
   const aadhaarProofInput = document.getElementById("aadhaarProof");
   const aadhaarDrop = document.getElementById("aadhaarDrop");
-  if (!aadhaarProofInput || !aadhaarProofInput.files[0]) {
+  const hasExistingAadhaar = currentMode === "renew" && /^https?:\/\//i.test(existingDocs.aadhaarProofUrl || "");
+  if ((!aadhaarProofInput || !aadhaarProofInput.files[0]) && !hasExistingAadhaar) {
     if (aadhaarDrop) aadhaarDrop.classList.add("invalid");
     valid = false;
   } else if (aadhaarDrop) {
     aadhaarDrop.classList.remove("invalid");
   }
 
-  // 4. DOB proof document validation
+  // 4. DOB proof document validation (optional in renewal if existing doc is already on file)
   const dobProofInput = document.getElementById("dobProof");
   const dobDrop = document.getElementById("dobDrop");
-  if (!dobProofInput || !dobProofInput.files[0]) {
+  const hasExistingDob = currentMode === "renew" && /^https?:\/\//i.test(existingDocs.dobProofUrl || "");
+  if ((!dobProofInput || !dobProofInput.files[0]) && !hasExistingDob) {
     if (dobDrop) dobDrop.classList.add("invalid");
     valid = false;
   } else if (dobDrop) {
@@ -735,13 +843,16 @@ document.getElementById("regForm").addEventListener("submit", async (e) => {
         photoPayload = await toBase64(form.skaterPhoto.files[0]);
       }
 
-      const [aadhaarFile, dobFile] = await Promise.all([
+      const [aadhaarFile, dobFile, rsfiFile] = await Promise.all([
         toBase64(form.aadhaarProof.files[0]),
         toBase64(form.dobProof.files[0]),
+        toBase64(form.rsfiDocument && form.rsfiDocument.files[0]),
       ]);
 
       const payload = {
         year:         "2026",
+        isRenewal:    currentMode === "renew",
+        regNumber:    (currentMode === "renew" && existingDocs.regNumber) ? existingDocs.regNumber : undefined,
         skaterName:   form.skaterName.value.trim(),
         dob:          form.dob.value,
         age:          ageInput.value,
@@ -756,12 +867,18 @@ document.getElementById("regForm").addEventListener("submit", async (e) => {
         mobile,
         email:        form.email.value.trim(),
         aadhaar:      aadhaarRaw,
+        rsfiRegNo:    form.rsfiRegNo ? form.rsfiRegNo.value.trim() : "",
         discipline:   discipline.value,
         declarationAgreed: true,
         declarationTimestamp: new Date().toISOString(),
         skaterPhoto:  photoPayload,
         aadhaarProof: aadhaarFile,
         dobProof:     dobFile,
+        rsfiDocument: rsfiFile,
+        existingPhotoUrl:        (currentMode === "renew") ? existingDocs.photoUrl : "",
+        existingAadhaarProofUrl: (currentMode === "renew") ? existingDocs.aadhaarProofUrl : "",
+        existingDobProofUrl:     (currentMode === "renew") ? existingDocs.dobProofUrl : "",
+        existingRsfiDocUrl:      (currentMode === "renew") ? existingDocs.rsfiDocUrl : ""
       };
 
 function formatDateDDMMMYYYY(dateStr) {
@@ -777,17 +894,24 @@ function formatDateDDMMMYYYY(dateStr) {
   return `${day}-${month}-${year}`;
 }
 
-      // Pre-check for duplicate registration for new registration mode
+      // Pre-check for duplicate annual registration in "Registrations <year>" using Mobile AND Aadhaar
       if (currentMode === "new") {
         try {
           const sheetUrl = (window.ENV_CONFIG && window.ENV_CONFIG.sheetUrl) || (typeof SHEET_URL !== 'undefined' ? SHEET_URL : '');
           if (sheetUrl) {
-            const dupRes = await fetch(`${sheetUrl}?action=check_duplicate&skaterName=${encodeURIComponent(payload.skaterName)}&age=${encodeURIComponent(payload.age)}&mobile=${encodeURIComponent(payload.mobile)}`);
+            const dupUrl = `${sheetUrl}?action=check_duplicate&type=annual&year=${encodeURIComponent(payload.year)}&mobile=${encodeURIComponent(payload.mobile)}&aadhaar=${encodeURIComponent(payload.aadhaar)}`;
+            const dupRes = await fetch(dupUrl);
             if (dupRes.ok) {
               const dupData = await dupRes.json();
               if (dupData && (dupData.exists || dupData.status === "duplicate")) {
-                const skaterInfo = dupData.skater || {};
-                alert(`⚠️ Duplicate Registration Not Allowed!\n\nA skater with Name: "${payload.skaterName}", Age: "${payload.age}", and Contact Number: "${payload.mobile}" is already registered with RSAM (Registration No: ${skaterInfo.regNumber || 'Existing'}).\n\nMultiple registrations for the same skater are not allowed. Please use Renewal / RSAM Reg No lookup instead.`);
+                const existingReg = dupData.regNumber || (dupData.skater && dupData.skater.regNumber) || "Existing";
+                showDuplicateRegistrationModal({
+                  title: "Already Registered for " + payload.year,
+                  message: "Only one annual registration is allowed per skater (based on Mobile Number and Aadhaar Number). Please use your registered RSAM Registration Number below.",
+                  regNumber: existingReg,
+                  secondaryLabel: "Register for an Event →",
+                  secondaryHref: "event-register.html"
+                });
                 syncSubmitBtnState();
                 return;
               }
@@ -805,8 +929,15 @@ function formatDateDDMMMYYYY(dateStr) {
       const confirmProceedBtn = document.getElementById("confirmProceedBtn");
 
       const photoSrc = croppedPhotoDataUrl || (photoPreview.src ? photoPreview.src : "");
-      const aadhaarFileName = form.aadhaarProof.files[0] ? form.aadhaarProof.files[0].name : "Attached File";
-      const dobFileName = form.dobProof.files[0] ? form.dobProof.files[0].name : "Attached File";
+      const aadhaarFileName = form.aadhaarProof.files[0]
+        ? form.aadhaarProof.files[0].name
+        : (currentMode === "renew" && existingDocs.aadhaarProofUrl ? "Existing on file" : "Attached File");
+      const dobFileName = form.dobProof.files[0]
+        ? form.dobProof.files[0].name
+        : (currentMode === "renew" && existingDocs.dobProofUrl ? "Existing on file" : "Attached File");
+      const rsfiFileName = (form.rsfiDocument && form.rsfiDocument.files[0])
+        ? form.rsfiDocument.files[0].name
+        : (currentMode === "renew" && existingDocs.rsfiDocUrl ? "Existing on file" : "");
       const fee = getFeeBreakdown();
 
       confirmSummaryBody.innerHTML = `
@@ -850,6 +981,11 @@ function formatDateDDMMMYYYY(dateStr) {
             <span class="confirm-label">Aadhaar Card Number</span>
             <span class="confirm-value">${payload.aadhaar.replace(/(\d{4})(?=\d)/g, "$1 ")}</span>
           </div>
+          ${payload.rsfiRegNo ? `
+          <div class="confirm-item confirm-item--full">
+            <span class="confirm-label">RSFI Registration Number</span>
+            <span class="confirm-value">${payload.rsfiRegNo}</span>
+          </div>` : ''}
           <div class="confirm-item confirm-item--full">
             <span class="confirm-label">Residential Address</span>
             <span class="confirm-value">${payload.address}</span>
@@ -863,6 +999,7 @@ function formatDateDDMMMYYYY(dateStr) {
             <span class="confirm-file-badge">✓ Passport Photo</span>
             <span class="confirm-file-badge">✓ Address Proof (${aadhaarFileName})</span>
             <span class="confirm-file-badge">✓ DOB Proof (${dobFileName})</span>
+            ${rsfiFileName ? `<span class="confirm-file-badge">✓ RSFI Document (${rsfiFileName})</span>` : ''}
           </div>
           
           <!-- Fee & Payment Method Breakdown -->
@@ -1344,12 +1481,25 @@ function formatDateDDMMMYYYY(dateStr) {
             try {
               const resText = await sheetRes.text();
               const resData = JSON.parse(resText);
-              if (resData && (resData.status === "ok" || resData.regNumber)) {
+              if (resData && (resData.status === "ok" || resData.regNumber) && resData.status !== "duplicate" && resData.errorType !== "duplicate") {
                 isSheetRecorded = true;
                 if (resData.regNumber) {
                   assignedRegNo = resData.regNumber;
                   payloadData.regNumber = assignedRegNo;
                 }
+              } else if (resData && (resData.status === "duplicate" || resData.errorType === "duplicate")) {
+                const existingReg = resData.regNumber || "Existing";
+                showDuplicateRegistrationModal({
+                  title: "Already Registered for " + (payloadData.year || "2026"),
+                  message: resData.message || "Only one annual registration is allowed per skater (based on Mobile Number and Aadhaar Number). Please use your registered RSAM Registration Number below.",
+                  regNumber: existingReg,
+                  secondaryLabel: "Register for an Event →",
+                  secondaryHref: "event-register.html"
+                });
+                submitBtn.disabled = false;
+                submitBtn.querySelector(".submit-text").hidden = false;
+                submitBtn.querySelector(".submit-spinner").hidden = true;
+                return;
               } else if (resData && resData.status === "error") {
                 console.error("Google Sheet submission returned error:", resData);
                 alert(resData.message || "⚠️ Registration Error: Entry could not be saved in Google Sheet.");

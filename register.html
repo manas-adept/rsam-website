@@ -232,6 +232,10 @@
           <div class="reg-row">
             <div class="reg-field">
               <label for="aadhaarProof">Upload Aadhaar Proof <span class="req">*</span></label>
+              <div class="existing-doc-preview" id="aadhaarExistingWrap" hidden style="display:none; align-items:center; justify-content:space-between; gap:0.6rem; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:0.55rem 0.75rem; margin-bottom:0.5rem; font-size:0.84rem;">
+                <span style="color:#34d399;">✓ Uploaded Aadhaar Proof on file</span>
+                <a id="aadhaarExistingLink" href="#" target="_blank" rel="noopener noreferrer" style="color:#fff; background:#10b981; padding:0.28rem 0.7rem; border-radius:6px; text-decoration:none; font-weight:600; white-space:nowrap;">👁 View</a>
+              </div>
               <div class="file-drop" id="aadhaarDrop">
                 <input type="file" id="aadhaarProof" name="aadhaarProof" accept="image/*,.pdf" required />
                 <span class="file-drop-label">Drop file here or <u>browse</u><br/><small>JPG, PNG or PDF · max 5 MB</small></span>
@@ -240,10 +244,33 @@
             </div>
             <div class="reg-field">
               <label for="dobProof">Upload DOB Proof <span class="req">*</span></label>
+              <div class="existing-doc-preview" id="dobExistingWrap" hidden style="display:none; align-items:center; justify-content:space-between; gap:0.6rem; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:0.55rem 0.75rem; margin-bottom:0.5rem; font-size:0.84rem;">
+                <span style="color:#34d399;">✓ Uploaded DOB Proof on file</span>
+                <a id="dobExistingLink" href="#" target="_blank" rel="noopener noreferrer" style="color:#fff; background:#10b981; padding:0.28rem 0.7rem; border-radius:6px; text-decoration:none; font-weight:600; white-space:nowrap;">👁 View</a>
+              </div>
               <div class="file-drop" id="dobDrop">
                 <input type="file" id="dobProof" name="dobProof" accept="image/*,.pdf" required />
                 <span class="file-drop-label">Drop file here or <u>browse</u><br/><small>Birth certificate / school cert · max 5 MB</small></span>
                 <span class="file-drop-name" id="dobFileName"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="reg-row" style="margin-top:0.5rem;">
+            <div class="reg-field">
+              <label for="rsfiRegNo">RSFI Registration Number <small>(optional)</small></label>
+              <input type="text" id="rsfiRegNo" name="rsfiRegNo" placeholder="Enter RSFI Registration No (if any)" />
+            </div>
+            <div class="reg-field">
+              <label for="rsfiDocument">Upload RSFI Registration Document <small>(optional)</small></label>
+              <div class="existing-doc-preview" id="rsfiExistingWrap" hidden style="display:none; align-items:center; justify-content:space-between; gap:0.6rem; background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:0.55rem 0.75rem; margin-bottom:0.5rem; font-size:0.84rem;">
+                <span style="color:#34d399;">✓ Uploaded RSFI Document on file</span>
+                <a id="rsfiExistingLink" href="#" target="_blank" rel="noopener noreferrer" style="color:#fff; background:#10b981; padding:0.28rem 0.7rem; border-radius:6px; text-decoration:none; font-weight:600; white-space:nowrap;">👁 View</a>
+              </div>
+              <div class="file-drop" id="rsfiDrop">
+                <input type="file" id="rsfiDocument" name="rsfiDocument" accept="image/*,.pdf" />
+                <span class="file-drop-label">Drop file here or <u>browse</u><br/><small>JPG, PNG or PDF · max 5 MB (optional)</small></span>
+                <span class="file-drop-name" id="rsfiFileName"></span>
               </div>
             </div>
           </div>
@@ -377,7 +404,7 @@
 
   <script src="admin-config.js" defer></script>
   <script src="config.js" defer></script>
-  <script src="register.js" defer></script>
+  <script src="register.js?v=20261231-1" defer></script>
 
   <!-- Floating Go to Top Button -->
   <button type="button" id="backToTopBtn" class="back-to-top-btn" title="Back to Top" aria-label="Back to Top">
