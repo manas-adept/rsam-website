@@ -361,6 +361,14 @@
       "category": "executive"
     },
     {
+      "name": "Devendra Rana",
+      "designation": "Head Referee",
+      "designationClass": "member",
+      "degrees": "",
+      "photo": "https://res.cloudinary.com/igjmhsju/image/upload/v1788797449/rsam_website/officials/refree_devrana.jpg",
+      "category": "referee"
+    },
+    {
       "name": "Parmesh Charan",
       "designation": "State Referee, UPRSA",
       "designationClass": "member",
@@ -374,14 +382,6 @@
       "designationClass": "member",
       "degrees": "",
       "photo": "https://res.cloudinary.com/igjmhsju/image/upload/v1788797451/rsam_website/officials/refree_gouravsingh.jpg",
-      "category": "referee"
-    },
-    {
-      "name": "Devendra Rana",
-      "designation": "Head Referee",
-      "designationClass": "member",
-      "degrees": "",
-      "photo": "https://res.cloudinary.com/igjmhsju/image/upload/v1788797449/rsam_website/officials/refree_devrana.jpg",
       "category": "referee"
     },
     {
@@ -508,7 +508,7 @@
       }
     ]
   },
-  "lastUpdated": "2026-12-31T06:15:16.370Z",
+  "lastUpdated": "2027-01-01T08:27:33.097Z",
   "downloads": [
     {
       "id": "dl_1798697712015",
