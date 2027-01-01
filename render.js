@@ -423,140 +423,43 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="hero-track-racers" id="heroSkateStage">
-      <div class="hero-speed-streaks hero-speed-streaks--track" aria-hidden="true">
+    <div class="hero-race-stage" id="heroSkateStage" aria-hidden="true">
+      <div class="hero-speed-streaks hero-speed-streaks--race">
         <span class="streak streak--1"></span>
         <span class="streak streak--2"></span>
         <span class="streak streak--3"></span>
         <span class="streak streak--4"></span>
       </div>
-
-      <!-- Outer Banked Lane: Quad Speed Skate racing along the curve -->
-      <div class="track-racer track-racer--quad" aria-hidden="true">
-        <div class="hero-skate-enter hero-skate-enter--quad">
-          <div class="hero-skate-float hero-skate-float--quad">
-            <div class="hero-skate-parallax hero-quad-parallax" id="heroQuadParallax">
-              <picture>
-                <source srcset="assets/branding/hero-quad-skate.webp" type="image/webp" />
-                <img
-                  src="assets/branding/hero-quad-skate.png"
-                  alt="RSAM quad speed skate racing on banked track"
-                  class="hero-skate-img hero-quad-img"
-                  width="900"
-                  height="584"
-                  loading="eager"
-                  decoding="async"
-                />
-              </picture>
-              <svg class="hero-wheels-svg hero-wheels-svg--quad" viewBox="0 0 900 584" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <defs>
-                  <linearGradient id="qWhlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
-                    <stop offset="55%" stop-color="#007BA7" stop-opacity="0.1"/>
-                    <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.9"/>
-                  </linearGradient>
-                  <linearGradient id="qWhlPink" x1="100%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.92"/>
-                    <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.15"/>
-                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.7"/>
-                  </linearGradient>
-                </defs>
-                <g transform="translate(148 446)">
-                  <g class="whl-spin whl-spin--quad">
-                    <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
-                    <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
-                  </g>
-                </g>
-                <g transform="translate(762 444)">
-                  <g class="whl-spin whl-spin--quad">
-                    <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
-                    <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
-                  </g>
-                </g>
-              </svg>
-            </div>
-          </div>
-        </div>
-        <div class="track-contact-shadow track-contact-shadow--quad"></div>
-      </div>
-
-      <!-- Inner Foreground Racing Lane: Inline Speed Skate racing along the same banked curve -->
-      <div class="track-racer track-racer--inline" aria-hidden="true">
-        <div class="hero-skate-enter hero-skate-enter--inline">
-          <div class="hero-skate-float hero-skate-float--inline">
-            <div class="hero-skate-parallax hero-inline-parallax" id="heroInlineParallax">
-              <picture>
-                <source srcset="assets/branding/hero-inline-skate.webp" type="image/webp" />
-                <img
-                  src="assets/branding/hero-inline-skate.png"
-                  alt="RSAM inline speed skate racing on banked track"
-                  class="hero-skate-img hero-inline-img"
-                  width="980"
-                  height="541"
-                  loading="eager"
-                  decoding="async"
-                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
-                />
-              </picture>
-              <svg class="hero-wheels-svg hero-wheels-svg--inline" viewBox="0 0 980 541" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-                <defs>
-                  <linearGradient id="whlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
-                    <stop offset="50%" stop-color="#007BA7" stop-opacity="0.1"/>
-                    <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.88"/>
-                  </linearGradient>
-                  <linearGradient id="whlPink" x1="100%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.9"/>
-                    <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.12"/>
-                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.65"/>
-                  </linearGradient>
-                </defs>
-                <g transform="translate(126 410)">
-                  <g class="whl-spin whl-spin--fast">
-                    <circle r="102" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="84 52 34 46" stroke-linecap="round"/>
-                    <circle r="70" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="44 34" stroke-linecap="round" opacity="0.82"/>
-                  </g>
-                </g>
-                <g transform="translate(368 414)">
-                  <g class="whl-spin whl-spin--fast">
-                    <circle r="104" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="86 52 36 46" stroke-linecap="round"/>
-                    <circle r="72" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="46 34" stroke-linecap="round" opacity="0.8"/>
-                  </g>
-                </g>
-                <g transform="translate(616 416)">
-                  <g class="whl-spin whl-spin--fast">
-                    <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
-                    <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
-                  </g>
-                </g>
-                <g transform="translate(860 420)">
-                  <g class="whl-spin whl-spin--fast">
-                    <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
-                    <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
-                  </g>
-                </g>
-              </svg>
-            </div>
-          </div>
-        </div>
-        <div class="track-contact-shadow track-contact-shadow--inline"></div>
-      </div>
+      <div class="hero-light-sweep"></div>
     </div>`;
 
   mount("app-hero", `
-    <section class="hero hero--banked" id="home">
+    <section class="hero hero--banked hero--cinema" id="home">
       <div class="hero-ambient-bg" aria-hidden="true">
-        <div class="hero-track-backdrop"></div>
-        <div class="hero-grid-lines"></div>
+        <div class="hero-cinema-media" id="heroCinemaMedia">
+          <picture>
+            <source srcset="assets/branding/hero-banked-race.webp" type="image/webp" />
+            <img
+              src="assets/branding/hero-banked-race.jpg"
+              alt="Inline and quad speed skaters racing around a banked track with cheering crowd"
+              class="hero-cinema-img"
+              width="1600"
+              height="900"
+              loading="eager"
+              decoding="async"
+              fetchpriority="high"
+            />
+          </picture>
+        </div>
         <div class="hero-vignette"></div>
       </div>
 
       ${carouselImages.length ? '' : `
-      <button type="button" class="hero-skate-pause-btn hero-skate-pause-btn--corner" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause skate animation">
+      <button type="button" class="hero-skate-pause-btn hero-skate-pause-btn--corner" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause hero motion">
         <i class="fa-solid fa-pause" aria-hidden="true"></i>
       </button>`}
 
-      <div class="hero-inner hero-inner--track">
+      <div class="hero-inner hero-inner--cinema">
         <div class="hero-content hero-content--arena">
           <div class="hero-badge">${hero.badge}</div>
           <h1 class="hero-title">
@@ -1516,22 +1419,22 @@ function renderCertificate() {
   mount("app-certificate", `
     <div class="race-marquee-band race-marquee-band--pink" aria-hidden="true">
       <div class="race-marquee-track race-marquee-track--rev">
-        <span>SPEED · DISCIPLINE · UNITY</span>
-        <i class="fa-solid fa-shield-halved"></i>
-        <span>OFFICIAL RSAM ACCREDITATION</span>
-        <i class="fa-solid fa-shield-halved"></i>
-        <span>BANKED TRACK &amp; ROAD RACING</span>
-        <i class="fa-solid fa-shield-halved"></i>
         <span>INLINE &amp; QUAD CHAMPIONS</span>
-        <i class="fa-solid fa-shield-halved"></i>
+        <i class="fa-solid fa-bolt"></i>
         <span>SPEED · DISCIPLINE · UNITY</span>
-        <i class="fa-solid fa-shield-halved"></i>
-        <span>OFFICIAL RSAM ACCREDITATION</span>
-        <i class="fa-solid fa-shield-halved"></i>
-        <span>BANKED TRACK &amp; ROAD RACING</span>
-        <i class="fa-solid fa-shield-halved"></i>
+        <i class="fa-solid fa-bolt"></i>
         <span>INLINE &amp; QUAD CHAMPIONS</span>
-        <i class="fa-solid fa-shield-halved"></i>
+        <i class="fa-solid fa-bolt"></i>
+        <span>SPEED · DISCIPLINE · UNITY</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>INLINE &amp; QUAD CHAMPIONS</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>SPEED · DISCIPLINE · UNITY</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>INLINE &amp; QUAD CHAMPIONS</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>SPEED · DISCIPLINE · UNITY</span>
+        <i class="fa-solid fa-bolt"></i>
       </div>
     </div>
     <section class="certificate section" id="certificate">

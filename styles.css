@@ -5622,6 +5622,13 @@ h1, h2, h3, h4, h5 {
   background: rgba(0, 123, 167, 0.14) !important;
   color: #28A3CE !important;
   border-color: rgba(0, 123, 167, 0.3) !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  line-height: 1.3 !important;
+  padding: 3px 10px !important;
 }
 [data-theme="light"] .highlight-card {
   background: #FFFFFF !important;
@@ -8391,7 +8398,14 @@ body.has-ticker .hero.hero--banked {
 }
 .ref-capsule-meta .ref-role-pill {
   font-size: 0.58rem !important;
-  white-space: nowrap;
+  white-space: normal !important;
+  max-width: 100% !important;
+  text-align: center !important;
+  line-height: 1.25 !important;
+  overflow-wrap: break-word !important;
+  word-break: break-word !important;
+  box-sizing: border-box !important;
+  padding: 0.16rem 0.45rem !important;
 }
 [data-theme="light"] .ref-capsule-meta {
   background: rgba(255, 255, 255, 0.96);
@@ -8606,5 +8620,179 @@ body.has-ticker .hero.hero--banked {
   }
   .ref-capsule-meta .oc-name {
     font-size: 0.78rem !important;
+  }
+}
+
+
+/* ── Cinematic Loopable Banked-Track Racing Hero ──── */
+.hero.hero--cinema {
+  min-height: clamp(540px, 84svh, 760px) !important;
+  padding: calc(var(--nav-h, 58px) + 1rem) clamp(1rem, 3vw, 2rem) 0 !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: flex-start !important;
+  overflow: hidden;
+  background: #07080B;
+}
+body.has-ticker .hero.hero--cinema {
+  padding-top: calc(var(--nav-h, 58px) + 38px + 0.9rem) !important;
+}
+.hero-cinema-media {
+  position: absolute;
+  inset: -4%;
+  z-index: 0;
+  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1.03);
+}
+.hero-cinema-media picture,
+.hero-cinema-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-cinema-img {
+    animation: heroCinemaLoop 16s ease-in-out infinite alternate;
+    transform-origin: 48% 68%;
+  }
+}
+@keyframes heroCinemaLoop {
+  0%   { transform: scale(1) translate3d(0%, 0%, 0); }
+  50%  { transform: scale(1.06) translate3d(-1.2%, -0.8%, 0); }
+  100% { transform: scale(1.09) translate3d(1%, -1.4%, 0); }
+}
+
+.hero--cinema .hero-vignette {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(7, 8, 11, 0.9) 0%,
+      rgba(7, 8, 11, 0.56) 32%,
+      rgba(7, 8, 11, 0.08) 58%,
+      rgba(7, 8, 11, 0.36) 86%,
+      rgba(7, 8, 11, 0.92) 100%
+    ) !important;
+}
+[data-theme="light"] .hero--cinema .hero-vignette {
+  background:
+    linear-gradient(
+      180deg,
+      rgba(248, 250, 252, 0.94) 0%,
+      rgba(248, 250, 252, 0.68) 36%,
+      rgba(248, 250, 252, 0.14) 64%,
+      rgba(248, 250, 252, 0.72) 100%
+    ) !important;
+}
+[data-theme="light"] .hero--cinema .hero-title,
+[data-theme="light"] .hero--cinema .hero-desc {
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.92);
+}
+
+.hero-inner.hero-inner--cinema {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  max-width: 1200px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex: 1 1 auto;
+}
+.hero-race-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.hero-light-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -35%;
+  width: 32%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(0, 123, 167, 0.1) 42%,
+    rgba(255, 45, 149, 0.08) 58%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+.hero-speed-streaks--race .streak--1 { top: 68%; left: -12%; width: 170px; height: 1.5px; }
+.hero-speed-streaks--race .streak--2 { top: 76%; left: -18%; width: 220px; height: 2px; background: linear-gradient(90deg, transparent, rgba(255, 45, 149, 0.65)); }
+.hero-speed-streaks--race .streak--3 { top: 84%; left: -10%; width: 150px; height: 1.5px; }
+.hero-speed-streaks--race .streak--4 { top: 62%; left: -15%; width: 140px; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-light-sweep {
+    animation: heroArenaLightSweep 9s ease-in-out infinite;
+  }
+  .hero-speed-streaks--race .streak--1 { animation: heroRaceStreak 2.1s linear infinite 0s; }
+  .hero-speed-streaks--race .streak--2 { animation: heroRaceStreak 1.7s linear infinite 0.55s; }
+  .hero-speed-streaks--race .streak--3 { animation: heroRaceStreak 2.4s linear infinite 1.05s; }
+  .hero-speed-streaks--race .streak--4 { animation: heroRaceStreak 1.9s linear infinite 1.4s; }
+}
+@keyframes heroArenaLightSweep {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0); }
+  25%  { opacity: 0.9; }
+  75%  { opacity: 0.65; }
+  100% { opacity: 0; transform: translate3d(420%, 0, 0); }
+}
+@keyframes heroRaceStreak {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(-3deg); }
+  18%  { opacity: 0.55; }
+  80%  { opacity: 0.35; }
+  100% { opacity: 0; transform: translate3d(118vw, -22px, 0) rotate(-3deg); }
+}
+
+.hero--cinema.is-paused .hero-cinema-img,
+.hero--cinema.is-paused .hero-light-sweep,
+.hero--cinema.is-paused .streak,
+.hero--cinema.is-offscreen .hero-cinema-img,
+.hero--cinema.is-offscreen .hero-light-sweep,
+.hero--cinema.is-offscreen .streak {
+  animation-play-state: paused !important;
+}
+
+.hero-content--arena {
+  position: relative;
+  z-index: 5;
+  padding: 0.75rem 1.25rem 0.9rem;
+  border-radius: 18px;
+  background: radial-gradient(ellipse 85% 80% at 50% 45%, rgba(7, 8, 11, 0.76) 0%, rgba(7, 8, 11, 0.38) 62%, transparent 100%);
+}
+[data-theme="light"] .hero-content--arena {
+  background: radial-gradient(ellipse 85% 80% at 50% 45%, rgba(248, 250, 252, 0.88) 0%, rgba(248, 250, 252, 0.45) 68%, transparent 100%);
+}
+
+@media (max-width: 768px) {
+  .hero.hero--cinema {
+    min-height: 580px !important;
+    padding-top: calc(var(--nav-h, 58px) + 46px + 0.85rem) !important;
+    padding-bottom: 1.5rem !important;
+  }
+  body.has-ticker .hero.hero--cinema {
+    padding-top: calc(var(--nav-h, 58px) + 38px + 46px + 0.8rem) !important;
+  }
+  .hero--cinema .hero-vignette {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(7, 8, 11, 0.94) 0%,
+        rgba(7, 8, 11, 0.78) 42%,
+        rgba(7, 8, 11, 0.25) 70%,
+        rgba(7, 8, 11, 0.72) 100%
+      ) !important;
+  }
+  .hero-content--arena {
+    padding: 0.5rem 0.6rem 0.7rem;
+  }
+  .hero-cinema-img {
+    object-position: 45% 88%;
   }
 }

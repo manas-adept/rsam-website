@@ -35,20 +35,12 @@ function initInteractions() {
       const isPaused = (stage && stage.classList.contains('is-paused')) || (heroEl && heroEl.classList.contains('is-offscreen'));
       if (heroEl && !isPaused && y < heroEl.offsetHeight * 1.1) {
         const progress = Math.min(1, Math.max(0, y / Math.max(1, heroEl.offsetHeight)));
-        const inlineEl = document.getElementById('heroInlineParallax');
-        const quadEl = document.getElementById('heroQuadParallax');
-        // Both skates glide forward-right along the banked track curve
-        if (inlineEl) {
-          const tx = progress * 34 + skateMouseX * 12;
-          const ty = progress * 18 + skateMouseY * 6;
-          const rot = progress * -2 + skateMouseX * 1.2;
-          inlineEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-        }
-        if (quadEl) {
-          const tx = progress * 24 + skateMouseX * 9;
-          const ty = progress * 14 + skateMouseY * 5;
-          const rot = progress * -1.5 + skateMouseX * 1;
-          quadEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
+        const cinemaEl = document.getElementById('heroCinemaMedia');
+        if (cinemaEl) {
+          const tx = skateMouseX * -10;
+          const ty = progress * 26 + skateMouseY * -6;
+          const sc = 1.03 + progress * 0.04;
+          cinemaEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(3)})`;
         }
       }
     }
