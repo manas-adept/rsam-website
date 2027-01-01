@@ -41,11 +41,28 @@ function initInteractions() {
   if (!prefersReducedMotion) {
     document.addEventListener('mousemove', (e) => {
       if (window.scrollY > window.innerHeight) return;
+      const stage = document.getElementById('heroSkateStage');
+      if (stage && stage.classList.contains('is-paused')) return;
       skateMouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
       skateMouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
       if (skateParallaxRaf === null) skateParallaxRaf = requestAnimationFrame(applyHeroSkateParallax);
     }, { passive: true });
   }
+
+  // Tiny top-corner Pause / Play toggle for hero speed skate animation (event delegation survives re-renders)
+  document.addEventListener('click', (e) => {
+    const pauseBtn = e.target.closest('#heroSkatePauseBtn');
+    if (!pauseBtn) return;
+    const stage = document.getElementById('heroSkateStage');
+    if (!stage) return;
+    const isPaused = stage.classList.toggle('is-paused');
+    pauseBtn.setAttribute('title', isPaused ? 'Play animation' : 'Pause animation');
+    pauseBtn.setAttribute('aria-label', isPaused ? 'Play skate animation' : 'Pause skate animation');
+    pauseBtn.innerHTML = isPaused
+      ? '<i class="fa-solid fa-play" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-pause" aria-hidden="true"></i>';
+  });
+
   applyHeroSkateParallax();
 
   function ensureNavElementsPortaled() {

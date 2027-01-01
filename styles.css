@@ -6550,3 +6550,410 @@ h1, h2, h3, h4, h5 {
 [data-theme="light"] .exec-role-badge.president {
   color: #D91D7B;
 }
+
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   FIX & UPGRADE:
+   1. Gallery Album Card Overflow Fix (Title Always Visible)
+   2. Animated Hero Speed Skate (Entrance + Spinning Wheels + Speed Streaks + Pause Toggle)
+   3. Officials Moving Speed-Skating Wheels UI
+   4. Technical Referees & Judges Staggered Capsule/Pill UI
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* ── 1. Gallery Album Card Strict Clipping (Fixes Title Overlap!) ── */
+.g-folder-card.g-album-card {
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: #14161B !important;
+}
+.g-album-media {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden !important;
+  width: 100%;
+  background: #050507;
+}
+.g-album-cover {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden !important;
+  flex-shrink: 0;
+}
+.g-album-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.g-album-strip {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  grid-template-rows: 68px !important;
+  gap: 2px !important;
+  height: 68px !important;
+  max-height: 68px !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+}
+.g-album-strip img {
+  display: block !important;
+  width: 100% !important;
+  height: 68px !important;
+  max-height: 68px !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+  object-fit: cover !important;
+}
+.g-album-meta-body {
+  position: relative;
+  z-index: 3;
+  background: #14161B;
+  flex: 1 1 auto;
+}
+[data-theme="light"] .g-folder-card.g-album-card,
+[data-theme="light"] .g-album-meta-body {
+  background: #FFFFFF !important;
+}
+
+/* ── 2. Animated Hero Speed Skate + Wheel Spin + Speed Streaks + Tiny Pause Btn ── */
+.hero-skate-stage {
+  position: relative;
+  pointer-events: auto !important;
+  overflow: visible;
+}
+.hero-skate-pause-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 20;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 10, 10, 0.65);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  padding: 0;
+}
+.hero-skate-pause-btn:hover {
+  background: #007BA7;
+  border-color: #28A3CE;
+  color: #FFFFFF;
+}
+[data-theme="light"] .hero-skate-pause-btn {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(10, 10, 10, 0.2);
+  color: #0A0A0A;
+}
+
+.hero-skate-enter {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+.hero-skate-parallax {
+  position: relative;
+  width: min(100%, 580px);
+  aspect-ratio: 795 / 671;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.hero-skate-parallax .hero-skate-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.hero-wheels-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.whl-spin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hero-speed-streaks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.hero-speed-streaks .streak {
+  position: absolute;
+  height: 2px;
+  border-radius: 99px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(40, 163, 206, 0.85) 55%, rgba(255, 45, 149, 0.75) 100%);
+  filter: blur(0.4px);
+  will-change: transform, opacity;
+}
+.streak--1 { width: 170px; top: 68%; left: -20%; }
+.streak--2 { width: 120px; top: 75%; left: -15%; height: 1.5px; }
+.streak--3 { width: 210px; top: 82%; left: -25%; }
+.streak--4 { width: 100px; top: 58%; left: -10%; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(255, 45, 149, 0.75)); }
+.streak--5 { width: 145px; top: 88%; left: -18%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-skate-enter {
+    animation: heroSkateComeFromBehind 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .whl-spin--fast {
+    animation: wheelSpinMotion 1.15s linear infinite;
+  }
+  .streak--1 { animation: speedStreakFly 1.55s linear infinite 0s; }
+  .streak--2 { animation: speedStreakFly 1.25s linear infinite 0.35s; }
+  .streak--3 { animation: speedStreakFly 1.75s linear infinite 0.7s; }
+  .streak--4 { animation: speedStreakFly 1.4s linear infinite 0.9s; }
+  .streak--5 { animation: speedStreakFly 1.6s linear infinite 0.2s; }
+}
+
+@keyframes heroSkateComeFromBehind {
+  0% {
+    opacity: 0;
+    transform: translate3d(130px, -24px, 0) scale(0.56) rotate(-11deg);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(-10px, 4px, 0) scale(1.03) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes wheelSpinMotion {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(-360deg); }
+}
+
+@keyframes speedStreakFly {
+  0%   { opacity: 0; transform: translateX(0); }
+  18%  { opacity: 0.75; }
+  80%  { opacity: 0.45; }
+  100% { opacity: 0; transform: translateX(680px); }
+}
+
+/* Pause state controlled by tiny top-right button */
+.hero-skate-stage.is-paused .hero-skate-enter,
+.hero-skate-stage.is-paused .hero-skate-float,
+.hero-skate-stage.is-paused .whl-spin,
+.hero-skate-stage.is-paused .streak {
+  animation-play-state: paused !important;
+}
+
+/* ── 3. Officials — Moving Speed-Skating Wheels UI ── */
+.wheel-officials-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2rem 1.4rem;
+  justify-items: center;
+}
+.wheel-official-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 245px;
+  padding: 0.5rem;
+}
+.wheel-frame-wrap {
+  position: relative;
+  width: 174px;
+  height: 174px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1.05rem;
+}
+/* Outer spinning racing wheel urethane tire & spoke arcs */
+.wheel-spin-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 6px solid rgba(255, 255, 255, 0.08);
+  background:
+    conic-gradient(
+      from 0deg,
+      rgba(0, 123, 167, 0.85) 0deg 55deg,
+      transparent 55deg 115deg,
+      rgba(255, 45, 149, 0.82) 115deg 165deg,
+      transparent 165deg 230deg,
+      rgba(40, 163, 206, 0.72) 230deg 285deg,
+      transparent 285deg 360deg
+    );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 10px), #000 calc(100% - 9px));
+  box-shadow: 0 0 24px rgba(0, 123, 167, 0.25);
+}
+.wheel-spin-ring.president {
+  background:
+    conic-gradient(
+      from 0deg,
+      #FF2D95 0deg 72deg,
+      transparent 72deg 130deg,
+      #007BA7 130deg 210deg,
+      transparent 210deg 270deg,
+      #FF5CAD 270deg 325deg,
+      transparent 325deg 360deg
+    );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wheel-spin-ring {
+    animation: officialWheelRoll 14s linear infinite;
+  }
+  .wheel-official-card:hover .wheel-spin-ring {
+    animation-duration: 3.2s;
+  }
+  .wheel-hub-portrait {
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+  }
+  .wheel-official-card:hover .wheel-hub-portrait {
+    transform: scale(1.04);
+  }
+}
+@keyframes officialWheelRoll {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+/* Inner stationary upright bearing hub holding the official portrait */
+.wheel-hub-portrait {
+  position: relative;
+  z-index: 2;
+  width: 144px;
+  height: 144px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #16181F;
+  border: 3px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 2px rgba(10, 10, 10, 0.55), 0 12px 28px rgba(0, 0, 0, 0.5);
+}
+.wheel-hub-portrait.president { border-color: rgba(255, 45, 149, 0.65); }
+.wheel-hub-portrait.secretary { border-color: rgba(0, 123, 167, 0.72); }
+.wheel-hub-portrait img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.wheel-hub-portrait .photo-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+}
+[data-theme="light"] .wheel-hub-portrait {
+  background: #E5E7EB;
+  border-color: rgba(10, 10, 10, 0.18);
+  box-shadow: 0 12px 26px rgba(10, 10, 10, 0.14);
+}
+
+/* ── 4. Technical Referees & Judges — Staggered Vertical Capsule/Pill UI ── */
+.ref-capsule-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.5rem 1.35rem;
+  padding: 1.5rem 0 1rem;
+}
+.ref-capsule-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 146px;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ref-capsule-item.cap-up   { margin-top: 0; }
+.ref-capsule-item.cap-down { margin-top: 42px; }
+
+.ref-capsule-frame {
+  position: relative;
+  width: 132px;
+  height: 256px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1B1E25;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.28s ease, box-shadow 0.32s ease;
+}
+.ref-capsule-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.ref-capsule-frame .photo-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: var(--text-dim);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ref-capsule-frame img {
+    transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ref-capsule-item:hover {
+    transform: translateY(-6px);
+  }
+  .ref-capsule-item:hover .ref-capsule-frame img {
+    transform: scale(1.06);
+  }
+}
+.ref-capsule-item:hover .ref-capsule-frame {
+  border-color: #007BA7;
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(255, 45, 149, 0.35);
+}
+.ref-capsule-meta {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+}
+.ref-capsule-meta .oc-name {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.25;
+}
+[data-theme="light"] .ref-capsule-frame {
+  border-color: rgba(10, 10, 10, 0.14);
+  box-shadow: 0 14px 30px rgba(10, 10, 10, 0.12);
+}
+@media (max-width: 640px) {
+  .ref-capsule-row { gap: 1.25rem 0.9rem; }
+  .ref-capsule-item { width: 132px; }
+  .ref-capsule-item.cap-down { margin-top: 24px; }
+  .ref-capsule-frame { width: 118px; height: 224px; }
+}

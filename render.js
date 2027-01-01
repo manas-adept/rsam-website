@@ -413,20 +413,79 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="hero-skate-stage" id="heroSkateStage" aria-hidden="true">
-      <div class="hero-skate-halo"></div>
-      <div class="hero-skate-float">
-        <img
-          src="assets/branding/hero-speed-skate-cutout.png"
-          alt="RSAM inline speed skate"
-          class="hero-skate-img"
-          id="heroSkateImg"
-          loading="eager"
-          decoding="async"
-          onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
-        />
+    <div class="hero-skate-stage" id="heroSkateStage">
+      <button type="button" class="hero-skate-pause-btn" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause skate animation">
+        <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      </button>
+      <div class="hero-skate-halo" aria-hidden="true"></div>
+      <div class="hero-speed-streaks" aria-hidden="true">
+        <span class="streak streak--1"></span>
+        <span class="streak streak--2"></span>
+        <span class="streak streak--3"></span>
+        <span class="streak streak--4"></span>
+        <span class="streak streak--5"></span>
       </div>
-      <div class="hero-skate-shadow"></div>
+      <div class="hero-skate-enter" aria-hidden="true">
+        <div class="hero-skate-float">
+          <div class="hero-skate-parallax" id="heroSkateImg">
+            <img
+              src="assets/branding/hero-speed-skate-cutout.png"
+              alt="RSAM inline speed skate"
+              class="hero-skate-img"
+              loading="eager"
+              decoding="async"
+              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
+            />
+            <svg class="hero-wheels-svg" viewBox="0 0 795 671" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <defs>
+                <linearGradient id="whlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
+                  <stop offset="50%" stop-color="#007BA7" stop-opacity="0.1"/>
+                  <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="whlPink" x1="100%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.9"/>
+                  <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.12"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+                </linearGradient>
+              </defs>
+              <!-- Wheel 1 (front-left) -->
+              <g class="whl-pos" transform="translate(132 532) scale(0.95 1.04)">
+                <g class="whl-spin whl-spin--fast">
+                  <circle r="70" fill="none" stroke="url(#whlCyan)" stroke-width="6" stroke-dasharray="68 42 28 38" stroke-linecap="round"/>
+                  <circle r="48" fill="none" stroke="url(#whlPink)" stroke-width="3" stroke-dasharray="36 28" stroke-linecap="round" opacity="0.8"/>
+                  <circle r="24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="14 14" opacity="0.6"/>
+                </g>
+              </g>
+              <!-- Wheel 2 -->
+              <g class="whl-pos" transform="translate(328 488) scale(0.95 1.01)">
+                <g class="whl-spin whl-spin--fast">
+                  <circle r="66" fill="none" stroke="url(#whlCyan)" stroke-width="5.5" stroke-dasharray="60 40 26 34" stroke-linecap="round"/>
+                  <circle r="44" fill="none" stroke="url(#whlPink)" stroke-width="2.8" stroke-dasharray="34 26" stroke-linecap="round" opacity="0.78"/>
+                  <circle r="22" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="12 12" opacity="0.58"/>
+                </g>
+              </g>
+              <!-- Wheel 3 -->
+              <g class="whl-pos" transform="translate(512 452) scale(0.94 0.99)">
+                <g class="whl-spin whl-spin--fast">
+                  <circle r="62" fill="none" stroke="url(#whlCyan)" stroke-width="5" stroke-dasharray="56 38 24 32" stroke-linecap="round"/>
+                  <circle r="40" fill="none" stroke="url(#whlPink)" stroke-width="2.6" stroke-dasharray="30 24" stroke-linecap="round" opacity="0.75"/>
+                  <circle r="20" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="11 11" opacity="0.55"/>
+                </g>
+              </g>
+              <!-- Wheel 4 (rear-right) -->
+              <g class="whl-pos" transform="translate(684 414) scale(0.93 0.98)">
+                <g class="whl-spin whl-spin--fast">
+                  <circle r="58" fill="none" stroke="url(#whlCyan)" stroke-width="4.5" stroke-dasharray="52 36 22 28" stroke-linecap="round"/>
+                  <circle r="37" fill="none" stroke="url(#whlPink)" stroke-width="2.4" stroke-dasharray="28 22" stroke-linecap="round" opacity="0.72"/>
+                  <circle r="18" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="10 10" opacity="0.5"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="hero-skate-shadow" aria-hidden="true"></div>
     </div>`;
 
   mount("app-hero", `
@@ -522,26 +581,32 @@ function renderOfficials() {
   function officialCard(o, i, isCompact = false) {
     const cls = o.designationClass || 'member';
     if (isCompact) {
+      const staggerCls = i % 2 === 0 ? 'cap-up' : 'cap-down';
       return `
-        <article class="ref-roster-card fade-in" style="--card-i:${i}">
-          <div class="ref-avatar-ring ${cls}">
+        <article class="ref-capsule-item ${staggerCls} fade-in" style="--card-i:${i}">
+          <div class="ref-capsule-frame ${cls}">
             <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="photo-fallback"><i class="fa-solid fa-user" aria-hidden="true"></i></div>
           </div>
-          <div class="ref-info">
+          <div class="ref-capsule-meta">
             <h4 class="oc-name official-name">${escapeHTML(o.name)}</h4>
-            ${o.degrees ? `<p class="ref-degrees">${escapeHTML(o.degrees)}</p>` : ""}
             <span class="ref-role-pill ${cls}">${escapeHTML(o.designation)}</span>
+            ${o.degrees ? `<p class="ref-degrees">${escapeHTML(o.degrees)}</p>` : ""}
           </div>
         </article>
       `;
     }
     return `
-      <article class="exec-roster-card fade-in" style="--card-i:${i}">
-        <span class="exec-card-accent ${cls}" aria-hidden="true"></span>
-        <div class="exec-portrait-wrap">
-          <div class="exec-portrait ${cls}">
+      <article class="wheel-official-card fade-in" style="--card-i:${i}">
+        <div class="wheel-frame-wrap">
+          <div class="wheel-spin-ring ${cls}" aria-hidden="true">
+            <span class="wheel-spoke wheel-spoke--1"></span>
+            <span class="wheel-spoke wheel-spoke--2"></span>
+            <span class="wheel-spoke wheel-spoke--3"></span>
+            <span class="wheel-spoke wheel-spoke--4"></span>
+          </div>
+          <div class="wheel-hub-portrait ${cls}">
             <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="photo-fallback">
@@ -577,7 +642,7 @@ function renderOfficials() {
           <h3>Technical <span class="accent">Referees &amp; Judges</span></h3>
           <p class="section-desc">UPRSA &amp; State Certified Referees supervising official competitions in Moradabad</p>
         </div>
-        <div class="ref-roster-grid">${refereeCards}</div>
+        <div class="ref-capsule-row">${refereeCards}</div>
       </div>
     `;
   }
@@ -590,7 +655,7 @@ function renderOfficials() {
           <h2>Our <span class="accent">Officials</span></h2>
           <p class="section-desc">The governing body steering roller sports in Moradabad</p>
         </div>
-        <div class="exec-roster-grid">${execCards}</div>
+        <div class="wheel-officials-grid">${execCards}</div>
         ${refereesSectionHTML}
       </div>
     </section>
