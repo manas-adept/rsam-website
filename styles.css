@@ -8796,3 +8796,64 @@ body.has-ticker .hero.hero--cinema {
     object-position: 45% 88%;
   }
 }
+
+/* ── Clean Empty Banked-Track Hero (No Streaks) ───── */
+.hero.hero--track-clean {
+  min-height: clamp(460px, 68svh, 620px) !important;
+  padding: calc(var(--nav-h, 58px) + 1.5rem) clamp(1rem, 3vw, 2rem) 2.2rem !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center !important;
+  align-items: center !important;
+  overflow: hidden;
+  background: #07080B;
+}
+body.has-ticker .hero.hero--track-clean {
+  padding-top: calc(var(--nav-h, 58px) + 38px + 1.4rem) !important;
+}
+.hero--track-clean .hero-track-backdrop {
+  position: absolute;
+  inset: 0;
+  background-image:
+    image-set(
+      url('assets/branding/hero-banked-track.webp') type('image/webp'),
+      url('assets/branding/hero-banked-track.jpg') type('image/jpeg')
+    );
+  background-size: cover;
+  background-position: center 62%;
+  opacity: 0.72;
+  filter: none;
+  transform: none;
+}
+[data-theme="light"] .hero.hero--track-clean {
+  background: #F1F5F9;
+}
+[data-theme="light"] .hero--track-clean .hero-track-backdrop {
+  opacity: 0.24;
+}
+.hero--track-clean .hero-vignette {
+  background:
+    radial-gradient(ellipse 78% 68% at 50% 44%, rgba(7, 8, 11, 0.34) 0%, rgba(7, 8, 11, 0.72) 72%, rgba(7, 8, 11, 0.94) 100%),
+    linear-gradient(180deg, rgba(7, 8, 11, 0.72) 0%, rgba(7, 8, 11, 0.12) 48%, rgba(7, 8, 11, 0.88) 100%) !important;
+}
+[data-theme="light"] .hero--track-clean .hero-vignette {
+  background:
+    linear-gradient(180deg, rgba(248, 250, 252, 0.86) 0%, rgba(248, 250, 252, 0.45) 50%, rgba(248, 250, 252, 0.92) 100%) !important;
+}
+.hero--track-clean .hero-inner--cinema {
+  justify-content: center !important;
+  flex: 0 1 auto !important;
+}
+.hero--track-clean .hero-content--arena {
+  padding-top: 0.5rem;
+}
+@media (max-width: 768px) {
+  .hero.hero--track-clean {
+    min-height: 430px !important;
+    padding-top: calc(var(--nav-h, 58px) + 46px + 1.2rem) !important;
+    padding-bottom: 1.8rem !important;
+  }
+  body.has-ticker .hero.hero--track-clean {
+    padding-top: calc(var(--nav-h, 58px) + 38px + 46px + 1.1rem) !important;
+  }
+}

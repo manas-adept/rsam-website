@@ -423,41 +423,14 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="hero-race-stage" id="heroSkateStage" aria-hidden="true">
-      <div class="hero-speed-streaks hero-speed-streaks--race">
-        <span class="streak streak--1"></span>
-        <span class="streak streak--2"></span>
-        <span class="streak streak--3"></span>
-        <span class="streak streak--4"></span>
-      </div>
-      <div class="hero-light-sweep"></div>
-    </div>`;
+    <div class="hero-cinema-backdrop-only" id="heroSkateStage" aria-hidden="true"></div>`;
 
   mount("app-hero", `
-    <section class="hero hero--banked hero--cinema" id="home">
+    <section class="hero hero--banked hero--track-clean" id="home">
       <div class="hero-ambient-bg" aria-hidden="true">
-        <div class="hero-cinema-media" id="heroCinemaMedia">
-          <picture>
-            <source srcset="assets/branding/hero-banked-race.webp" type="image/webp" />
-            <img
-              src="assets/branding/hero-banked-race.jpg"
-              alt="Inline and quad speed skaters racing around a banked track with cheering crowd"
-              class="hero-cinema-img"
-              width="1600"
-              height="900"
-              loading="eager"
-              decoding="async"
-              fetchpriority="high"
-            />
-          </picture>
-        </div>
+        <div class="hero-track-backdrop"></div>
         <div class="hero-vignette"></div>
       </div>
-
-      ${carouselImages.length ? '' : `
-      <button type="button" class="hero-skate-pause-btn hero-skate-pause-btn--corner" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause hero motion">
-        <i class="fa-solid fa-pause" aria-hidden="true"></i>
-      </button>`}
 
       <div class="hero-inner hero-inner--cinema">
         <div class="hero-content hero-content--arena">

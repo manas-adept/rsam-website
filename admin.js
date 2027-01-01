@@ -137,18 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
   
   function updateEnvBadge() {
     const envBadge = document.getElementById("envModeBadge");
-    if (envBadge) {
-      const isLocal = typeof window !== 'undefined' && (
-        window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1' ||
-        window.location.hostname === '::1'
-      );
-      const isProd = !isLocal;
-      envBadge.textContent = isProd ? "⚡ LIVE PROD MODE" : "⚡ DEV MODE";
-      envBadge.style.background = isProd ? "rgba(16, 185, 129, 0.2)" : "rgba(0,123,167, 0.2)";
-      envBadge.style.borderColor = isProd ? "rgba(16, 185, 129, 0.5)" : "rgba(0,123,167, 0.5)";
-      envBadge.style.color = isProd ? "#34d399" : "#ff6b6b";
-    }
+    if (envBadge) envBadge.remove();
   }
   updateEnvBadge();
 
@@ -168,9 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
             adminDashboard.style.display = "block";
           }
           if (adminUserBadge) {
-            adminUserBadge.textContent = `🔒 Logged in as ${sessData.user}`;
-            adminUserBadge.hidden = false;
-            adminUserBadge.style.display = "inline-flex";
+            adminUserBadge.hidden = true;
+            adminUserBadge.style.display = "none";
           }
           if (logoutBtn) {
             logoutBtn.hidden = false;
@@ -4189,13 +4177,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   const envBadge = document.getElementById("envModeBadge");
-  if (envBadge && window.ENV_CONFIG) {
-    const isDev = window.ENV_CONFIG.activeEnv === "dev";
-    envBadge.textContent = isDev ? `⚡ DEV MODE (${window.ENV_CONFIG.backendUrl})` : `🌐 PROD MODE`;
-    envBadge.style.background = isDev ? "rgba(0,123,167,0.2)" : "rgba(34,197,94,0.2)";
-    envBadge.style.borderColor = isDev ? "rgba(0,123,167,0.5)" : "rgba(34,197,94,0.5)";
-    envBadge.style.color = isDev ? "#ff8888" : "#86efac";
-  }
+  if (envBadge) envBadge.remove();
 
   // ── Direct UPI Payment Approvals & Verification ──
   let cachedPaymentsData = null;
