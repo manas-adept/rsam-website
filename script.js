@@ -21,15 +21,27 @@ function initInteractions() {
     updateActiveNavLink();
 
     if (!prefersReducedMotion) {
-      const skateImg = document.getElementById('heroSkateImg');
+      const stage = document.getElementById('heroSkateStage');
+      const isPaused = stage && stage.classList.contains('is-paused');
       const heroEl = document.getElementById('home');
-      if (skateImg && heroEl) {
+      if (heroEl && !isPaused) {
         const progress = Math.min(1, Math.max(0, y / Math.max(1, heroEl.offsetHeight)));
-        const tx = progress * -26 + skateMouseX * 14;
-        const ty = progress * 56 + skateMouseY * 10;
-        const rot = progress * -7 + skateMouseX * 2.5;
-        const sc = 1 + progress * 0.08;
-        skateImg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        const inlineEl = document.getElementById('heroInlineParallax');
+        const quadEl = document.getElementById('heroQuadParallax');
+        if (inlineEl) {
+          const tx = progress * -32 + skateMouseX * 14;
+          const ty = progress * 44 + skateMouseY * 9;
+          const rot = progress * -5 + skateMouseX * 2.2;
+          const sc = 1 + progress * 0.08;
+          inlineEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        }
+        if (quadEl) {
+          const tx = progress * 30 - skateMouseX * 13;
+          const ty = progress * 38 + skateMouseY * 8;
+          const rot = progress * 5 - skateMouseX * 2;
+          const sc = 1 + progress * 0.07;
+          quadEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+        }
       }
     }
   }
@@ -49,13 +61,51 @@ function initInteractions() {
     }, { passive: true });
   }
 
+  // Protected Official Recognition & Uniform dialog (delegation survives re-renders)
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-recog-src]');
+    if (!trigger) return;
+    const dlg = document.getElementById('recogDocDialog');
+    if (!dlg) return;
+    const imgEl = document.getElementById('recogDialogImg');
+    const titleEl = document.getElementById('recogDialogTitle');
+    const subEl = document.getElementById('recogDialogSub');
+    if (imgEl) {
+      imgEl.src = trigger.dataset.recogSrc || '';
+      imgEl.alt = trigger.dataset.recogTitle || 'Official Document';
+    }
+    if (titleEl) titleEl.textContent = trigger.dataset.recogTitle || 'Official Document';
+    if (subEl) subEl.textContent = trigger.dataset.recogSub || '';
+
+    if (!dlg.dataset.bound) {
+      dlg.dataset.bound = '1';
+      const closeBtn = dlg.querySelector('#recogDialogClose');
+      if (closeBtn) closeBtn.addEventListener('click', () => dlg.close());
+      // Fallback light-dismiss for browsers without <dialog closedby> (e.g. Safari)
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        dlg.addEventListener('click', (ev) => {
+          if (ev.target !== dlg) return;
+          const rect = dlg.getBoundingClientRect();
+          const inside = (
+            rect.top <= ev.clientY && ev.clientY <= rect.top + rect.height &&
+            rect.left <= ev.clientX && ev.clientX <= rect.left + rect.width
+          );
+          if (!inside) dlg.close();
+        });
+      }
+    }
+    if (!dlg.open) dlg.showModal();
+  });
+
   // Tiny top-corner Pause / Play toggle for hero speed skate animation (event delegation survives re-renders)
   document.addEventListener('click', (e) => {
     const pauseBtn = e.target.closest('#heroSkatePauseBtn');
     if (!pauseBtn) return;
     const stage = document.getElementById('heroSkateStage');
+    const heroEl = document.getElementById('home');
     if (!stage) return;
     const isPaused = stage.classList.toggle('is-paused');
+    if (heroEl) heroEl.classList.toggle('is-paused', isPaused);
     pauseBtn.setAttribute('title', isPaused ? 'Play animation' : 'Pause animation');
     pauseBtn.setAttribute('aria-label', isPaused ? 'Play skate animation' : 'Pause skate animation');
     pauseBtn.innerHTML = isPaused
@@ -272,6 +322,7 @@ function initInteractions() {
     });
   }
 
+  window.initHlCarousel = initHlCarousel;
   document.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
 
   /* ── Archive toggles (event delegation so it keeps working after async re-renders) ── */
@@ -991,11 +1042,11 @@ document.addEventListener('rsam:ready', () => {
   initImageLightbox();
   initBackToTop();
   initSocialPopup();
-  document.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
+  if (window.initHlCarousel) document.querySelectorAll('.hl-carousel').forEach(window.initHlCarousel);
 });
 
 document.addEventListener('rsam:rendered', () => {
-  document.querySelectorAll('.hl-carousel').forEach(initHlCarousel);
+  if (window.initHlCarousel) document.querySelectorAll('.hl-carousel').forEach(window.initHlCarousel);
   initBackToTop();
   initSocialPopup();
 });

@@ -413,92 +413,161 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="hero-skate-stage" id="heroSkateStage">
-      <button type="button" class="hero-skate-pause-btn" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause skate animation">
-        <i class="fa-solid fa-pause" aria-hidden="true"></i>
-      </button>
-      <div class="hero-skate-halo" aria-hidden="true"></div>
+    <div class="hero-dual-stage" id="heroSkateStage">
       <div class="hero-speed-streaks" aria-hidden="true">
         <span class="streak streak--1"></span>
         <span class="streak streak--2"></span>
         <span class="streak streak--3"></span>
         <span class="streak streak--4"></span>
         <span class="streak streak--5"></span>
+        <span class="streak streak--6"></span>
       </div>
-      <div class="hero-skate-enter" aria-hidden="true">
-        <div class="hero-skate-float">
-          <div class="hero-skate-parallax" id="heroSkateImg">
-            <img
-              src="assets/branding/hero-speed-skate-cutout.png"
-              alt="RSAM inline speed skate"
-              class="hero-skate-img"
-              loading="eager"
-              decoding="async"
-              onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
-            />
-            <svg class="hero-wheels-svg" viewBox="0 0 795 671" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-              <defs>
-                <linearGradient id="whlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
-                  <stop offset="50%" stop-color="#007BA7" stop-opacity="0.1"/>
-                  <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.85"/>
-                </linearGradient>
-                <linearGradient id="whlPink" x1="100%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.9"/>
-                  <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.12"/>
-                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.65"/>
-                </linearGradient>
-              </defs>
-              <!-- Wheel 1 (front-left) -->
-              <g class="whl-pos" transform="translate(132 532) scale(0.95 1.04)">
-                <g class="whl-spin whl-spin--fast">
-                  <circle r="70" fill="none" stroke="url(#whlCyan)" stroke-width="6" stroke-dasharray="68 42 28 38" stroke-linecap="round"/>
-                  <circle r="48" fill="none" stroke="url(#whlPink)" stroke-width="3" stroke-dasharray="36 28" stroke-linecap="round" opacity="0.8"/>
-                  <circle r="24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="14 14" opacity="0.6"/>
+
+      <!-- Left Lane: High-Quality Quad Speed Skate -->
+      <div class="hero-lane hero-lane--quad" aria-hidden="true">
+        <div class="hero-skate-halo hero-skate-halo--quad"></div>
+        <div class="hero-skate-enter hero-skate-enter--quad">
+          <div class="hero-skate-float hero-skate-float--quad">
+            <div class="hero-skate-parallax hero-quad-parallax" id="heroQuadParallax">
+              <picture>
+                <source srcset="assets/branding/hero-quad-skate.webp" type="image/webp" />
+                <img
+                  src="assets/branding/hero-quad-skate.png"
+                  alt="RSAM quad speed skate"
+                  class="hero-skate-img hero-quad-img"
+                  width="900"
+                  height="584"
+                  loading="eager"
+                  decoding="async"
+                />
+              </picture>
+              <svg class="hero-wheels-svg hero-wheels-svg--quad" viewBox="0 0 900 584" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <defs>
+                  <linearGradient id="qWhlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
+                    <stop offset="55%" stop-color="#007BA7" stop-opacity="0.1"/>
+                    <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.9"/>
+                  </linearGradient>
+                  <linearGradient id="qWhlPink" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.92"/>
+                    <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.15"/>
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.7"/>
+                  </linearGradient>
+                </defs>
+                <!-- Quad rear wheel -->
+                <g transform="translate(148 446)">
+                  <g class="whl-spin whl-spin--quad">
+                    <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
+                    <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
+                    <circle r="44" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="18 18" opacity="0.55"/>
+                  </g>
                 </g>
-              </g>
-              <!-- Wheel 2 -->
-              <g class="whl-pos" transform="translate(328 488) scale(0.95 1.01)">
-                <g class="whl-spin whl-spin--fast">
-                  <circle r="66" fill="none" stroke="url(#whlCyan)" stroke-width="5.5" stroke-dasharray="60 40 26 34" stroke-linecap="round"/>
-                  <circle r="44" fill="none" stroke="url(#whlPink)" stroke-width="2.8" stroke-dasharray="34 26" stroke-linecap="round" opacity="0.78"/>
-                  <circle r="22" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-dasharray="12 12" opacity="0.58"/>
+                <!-- Quad front wheel -->
+                <g transform="translate(762 444)">
+                  <g class="whl-spin whl-spin--quad">
+                    <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
+                    <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
+                    <circle r="44" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="18 18" opacity="0.55"/>
+                  </g>
                 </g>
-              </g>
-              <!-- Wheel 3 -->
-              <g class="whl-pos" transform="translate(512 452) scale(0.94 0.99)">
-                <g class="whl-spin whl-spin--fast">
-                  <circle r="62" fill="none" stroke="url(#whlCyan)" stroke-width="5" stroke-dasharray="56 38 24 32" stroke-linecap="round"/>
-                  <circle r="40" fill="none" stroke="url(#whlPink)" stroke-width="2.6" stroke-dasharray="30 24" stroke-linecap="round" opacity="0.75"/>
-                  <circle r="20" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-dasharray="11 11" opacity="0.55"/>
-                </g>
-              </g>
-              <!-- Wheel 4 (rear-right) -->
-              <g class="whl-pos" transform="translate(684 414) scale(0.93 0.98)">
-                <g class="whl-spin whl-spin--fast">
-                  <circle r="58" fill="none" stroke="url(#whlCyan)" stroke-width="4.5" stroke-dasharray="52 36 22 28" stroke-linecap="round"/>
-                  <circle r="37" fill="none" stroke="url(#whlPink)" stroke-width="2.4" stroke-dasharray="28 22" stroke-linecap="round" opacity="0.72"/>
-                  <circle r="18" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="10 10" opacity="0.5"/>
-                </g>
-              </g>
-            </svg>
+              </svg>
+            </div>
           </div>
         </div>
+        <div class="hero-skate-shadow hero-skate-shadow--quad"></div>
+        <span class="hero-lane-tag">QUAD SPEED</span>
       </div>
-      <div class="hero-skate-shadow" aria-hidden="true"></div>
+
+      <!-- Right Lane: High-Quality Inline Speed Skate (coming from far behind) -->
+      <div class="hero-lane hero-lane--inline" aria-hidden="true">
+        <div class="hero-skate-halo hero-skate-halo--inline"></div>
+        <div class="hero-skate-enter hero-skate-enter--inline">
+          <div class="hero-skate-float hero-skate-float--inline">
+            <div class="hero-skate-parallax hero-inline-parallax" id="heroInlineParallax">
+              <picture>
+                <source srcset="assets/branding/hero-inline-skate.webp" type="image/webp" />
+                <img
+                  src="assets/branding/hero-inline-skate.png"
+                  alt="RSAM inline speed skate"
+                  class="hero-skate-img hero-inline-img"
+                  width="980"
+                  height="541"
+                  loading="eager"
+                  decoding="async"
+                  onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${hero.skaterImage}';}"
+                />
+              </picture>
+              <svg class="hero-wheels-svg hero-wheels-svg--inline" viewBox="0 0 980 541" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+                <defs>
+                  <linearGradient id="whlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#28A3CE" stop-opacity="0.95"/>
+                    <stop offset="50%" stop-color="#007BA7" stop-opacity="0.1"/>
+                    <stop offset="100%" stop-color="#FF2D95" stop-opacity="0.88"/>
+                  </linearGradient>
+                  <linearGradient id="whlPink" x1="100%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FF2D95" stop-opacity="0.9"/>
+                    <stop offset="55%" stop-color="#28A3CE" stop-opacity="0.12"/>
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.65"/>
+                  </linearGradient>
+                </defs>
+                <!-- Inline Wheel 1 -->
+                <g transform="translate(126 410)">
+                  <g class="whl-spin whl-spin--fast">
+                    <circle r="102" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="84 52 34 46" stroke-linecap="round"/>
+                    <circle r="70" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="44 34" stroke-linecap="round" opacity="0.82"/>
+                    <circle r="34" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.58"/>
+                  </g>
+                </g>
+                <!-- Inline Wheel 2 -->
+                <g transform="translate(368 414)">
+                  <g class="whl-spin whl-spin--fast">
+                    <circle r="104" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="86 52 36 46" stroke-linecap="round"/>
+                    <circle r="72" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="46 34" stroke-linecap="round" opacity="0.8"/>
+                    <circle r="35" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.56"/>
+                  </g>
+                </g>
+                <!-- Inline Wheel 3 -->
+                <g transform="translate(616 416)">
+                  <g class="whl-spin whl-spin--fast">
+                    <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
+                    <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
+                    <circle r="36" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.55"/>
+                  </g>
+                </g>
+                <!-- Inline Wheel 4 -->
+                <g transform="translate(860 420)">
+                  <g class="whl-spin whl-spin--fast">
+                    <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
+                    <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
+                    <circle r="36" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.55"/>
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="hero-skate-shadow hero-skate-shadow--inline"></div>
+        <span class="hero-lane-tag hero-lane-tag--inline">INLINE SPEED</span>
+      </div>
     </div>`;
 
   mount("app-hero", `
-    <section class="hero" id="home">
+    <section class="hero hero--banked" id="home">
       <div class="hero-ambient-bg" aria-hidden="true">
+        <div class="hero-track-backdrop"></div>
         <div class="hero-glow hero-glow--blue"></div>
         <div class="hero-glow hero-glow--pink"></div>
         <div class="hero-grid-lines"></div>
         <div class="hero-vignette"></div>
       </div>
 
-      <div class="hero-inner">
-        <div class="hero-content">
+      ${carouselImages.length ? '' : `
+      <button type="button" class="hero-skate-pause-btn hero-skate-pause-btn--corner" id="heroSkatePauseBtn" title="Pause animation" aria-label="Pause skate animation">
+        <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      </button>`}
+
+      <div class="hero-inner hero-inner--showcase">
+        <div class="hero-content hero-content--compact">
           <div class="hero-badge">${hero.badge}</div>
           <h1 class="hero-title">
             <span class="word-roll">${hero.titleLine1}</span>
@@ -585,7 +654,7 @@ function renderOfficials() {
       return `
         <article class="ref-capsule-item ${staggerCls} fade-in" style="--card-i:${i}">
           <div class="ref-capsule-frame ${cls}">
-            <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
+            <img src="${o.photo}" alt="${escapeHTML(o.name)}" decoding="async"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="photo-fallback"><i class="fa-solid fa-user" aria-hidden="true"></i></div>
           </div>
@@ -607,7 +676,7 @@ function renderOfficials() {
             <span class="wheel-spoke wheel-spoke--4"></span>
           </div>
           <div class="wheel-hub-portrait ${cls}">
-            <img src="${o.photo}" alt="${escapeHTML(o.name)}" loading="lazy" decoding="async"
+            <img src="${o.photo}" alt="${escapeHTML(o.name)}" decoding="async"
                  onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'"/>
             <div class="photo-fallback">
               <svg viewBox="0 0 60 60" width="44" height="44">
@@ -637,6 +706,18 @@ function renderOfficials() {
   if (refMembers.length > 0) {
     refereesSectionHTML = `
       <div class="oc-referees-wrap">
+        <div class="ref-waves-bg" aria-hidden="true">
+          <svg class="ref-waves-svg ref-waves-svg--a" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path d="M0,120 C240,30 480,220 720,130 C960,40 1200,210 1440,120" fill="none" stroke="rgba(0,123,167,0.42)" stroke-width="2"/>
+            <path d="M0,165 C260,80 500,260 760,165 C1020,70 1220,240 1440,160" fill="none" stroke="rgba(40,163,206,0.25)" stroke-width="1.5"/>
+            <path d="M0,210 C220,130 520,290 780,200 C1040,110 1260,280 1440,205" fill="none" stroke="rgba(255,45,149,0.32)" stroke-width="1.8"/>
+          </svg>
+          <svg class="ref-waves-svg ref-waves-svg--b" viewBox="0 0 1440 320" preserveAspectRatio="none">
+            <path d="M0,95 C260,200 520,20 780,115 C1040,210 1260,40 1440,110" fill="none" stroke="rgba(255,45,149,0.24)" stroke-width="1.4"/>
+            <path d="M0,245 C280,150 540,300 820,220 C1100,140 1280,280 1440,235" fill="none" stroke="rgba(0,123,167,0.28)" stroke-width="1.4"/>
+            <path d="M0,145 C200,240 480,60 720,150 C960,240 1240,65 1440,145" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
+          </svg>
+        </div>
         <div class="oc-subhead">
           <span class="section-tag">Certified Officiating Team</span>
           <h3>Technical <span class="accent">Referees &amp; Judges</span></h3>
@@ -1343,109 +1424,146 @@ function renderLatestVideo() {
     });
 }
 
-/* ── Certificate ──────────────────────────────────── */
+/* ── Certificate & Official Race Uniform ──────────── */
 function renderCertificate() {
   window.renderCertificate = renderCertificate;
   if (!CONFIG.sections.certificate.enabled) return;
 
-  function protectedFrame(src, label, subtitle) {
+  function recogCompactTile(src, label, subtitle, badge) {
+    const safeSrc = escapeHTML(src || '');
+    const safeLabel = escapeHTML(label || '');
+    const safeSub = escapeHTML(subtitle || 'Official RSAM Record');
     return `
-      <article class="recog-doc-card fade-in">
-        <div class="recog-doc-head">
-          <div class="recog-doc-title-wrap">
-            <span class="recog-doc-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
-            <div>
-              <h3 class="recog-doc-title">${escapeHTML(label)}</h3>
-              <span class="recog-doc-sub">${escapeHTML(subtitle || 'Official RSAM Record')}</span>
-            </div>
-          </div>
-          <span class="recog-verified-pill"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified</span>
+      <button type="button" class="recog-strip-card fade-in"
+              data-recog-src="${safeSrc}"
+              data-recog-title="${safeLabel}"
+              data-recog-sub="${safeSub}"
+              aria-label="Inspect ${safeLabel}">
+        <div class="recog-thumb-shield">
+          <img src="${safeSrc}" alt="${safeLabel}" class="cert-img"
+               draggable="false"
+               oncontextmenu="return false"
+               onmousedown="return false"
+               loading="lazy" decoding="async"/>
+          <div class="cert-watermark cert-watermark--sm">RSAM</div>
+          <div class="cert-shield-overlay"></div>
         </div>
-        <div class="recog-doc-viewport">
-          <div class="cert-img-shield">
-            <img src="${src}" alt="${escapeHTML(label)}" class="cert-img"
-                 draggable="false"
-                 oncontextmenu="return false"
-                 onmousedown="return false"/>
-            <div class="cert-watermark">RSAM</div>
-            <div class="cert-shield-overlay"></div>
-          </div>
+        <div class="recog-strip-meta">
+          <span class="recog-strip-badge"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${escapeHTML(badge || 'Verified')}</span>
+          <h3 class="recog-strip-title">${safeLabel}</h3>
+          <span class="recog-strip-sub">${safeSub}</span>
+          <span class="recog-strip-cta">Inspect Proof <i class="fa-solid fa-up-right-from-square" aria-hidden="true"></i></span>
         </div>
-      </article>`;
+      </button>`;
   }
 
   const certData = (typeof CERTIFICATE !== 'undefined' && CERTIFICATE) ? CERTIFICATE : (window.CERTIFICATE || {});
 
+  let skinsuitConfig = {};
+  if (window.LIVE_SITE_CONFIG) {
+    if (Array.isArray(window.LIVE_SITE_CONFIG.skinsuits) && window.LIVE_SITE_CONFIG.skinsuits.length > 0) {
+      skinsuitConfig = window.LIVE_SITE_CONFIG.skinsuits[0];
+    } else if (window.LIVE_SITE_CONFIG.skinsuit) {
+      skinsuitConfig = window.LIVE_SITE_CONFIG.skinsuit;
+    }
+  }
+  if (!skinsuitConfig || !skinsuitConfig.frontImage) {
+    const savedSkinsuit = localStorage.getItem("RSAM_ADMIN_SKINSUIT");
+    if (savedSkinsuit) {
+      try {
+        const parsed = JSON.parse(savedSkinsuit);
+        skinsuitConfig = Array.isArray(parsed) ? parsed[0] : parsed;
+      } catch (e) {}
+    }
+  }
+  if ((!skinsuitConfig || !skinsuitConfig.frontImage) && typeof OFFICIALS !== 'undefined' && OFFICIALS.skinsuit) {
+    skinsuitConfig = OFFICIALS.skinsuit;
+  }
+  skinsuitConfig = skinsuitConfig || {};
+  const frontImg = skinsuitConfig.frontImage || "https://res.cloudinary.com/igjmhsju/image/upload/v1788797466/rsam_website/branding/rsam-logo.png";
+  const backImg  = skinsuitConfig.backImage || "https://res.cloudinary.com/igjmhsju/image/upload/v1788797469/rsam_website/branding/skater-boy.png";
+  const kitTitle = escapeHTML(skinsuitConfig.title || 'RSAM Official Skater Skinsuit');
+  const kitSub = escapeHTML(skinsuitConfig.subtitle || 'Mandatory racing uniform for all RSAM athletes');
+
   mount("app-certificate", `
     <section class="certificate section" id="certificate">
       <div class="container">
-        <div class="section-header">
-          <span class="section-tag">Official Recognition</span>
-          <h2>Accreditation &amp; <span class="accent">Proofs</span></h2>
-          <p class="section-desc">Protected official documentation of RSAM's district registration and affiliation</p>
-        </div>
-        <div class="recog-vault-grid">
-          ${protectedFrame(certData.regImage || '', "Registration Certificate", "Society Registration Record")}
-          ${protectedFrame(certData.panImage || '', "PAN Card", "Official Association PAN")}
+        <div class="section-header section-header--compact">
+          <span class="section-tag">Credentials &amp; Kit</span>
+          <h2>Official Recognition &amp; <span class="accent">Race Uniform</span></h2>
+          <p class="section-desc">Protected affiliation proofs and mandatory district racing skinsuit — click any item to inspect</p>
         </div>
 
-        <!-- Official Skater Skinsuit Showcase -->
-        ${(() => {
-          let skinsuitConfig = {};
-          if (window.LIVE_SITE_CONFIG) {
-            if (Array.isArray(window.LIVE_SITE_CONFIG.skinsuits) && window.LIVE_SITE_CONFIG.skinsuits.length > 0) {
-              skinsuitConfig = window.LIVE_SITE_CONFIG.skinsuits[0];
-            } else if (window.LIVE_SITE_CONFIG.skinsuit) {
-              skinsuitConfig = window.LIVE_SITE_CONFIG.skinsuit;
-            }
-          }
-          if (!skinsuitConfig || !skinsuitConfig.frontImage) {
-            const savedSkinsuit = localStorage.getItem("RSAM_ADMIN_SKINSUIT");
-            if (savedSkinsuit) {
-              try {
-                const parsed = JSON.parse(savedSkinsuit);
-                skinsuitConfig = Array.isArray(parsed) ? parsed[0] : parsed;
-              } catch (e) {}
-            }
-          }
-          if ((!skinsuitConfig || !skinsuitConfig.frontImage) && typeof OFFICIALS !== 'undefined' && OFFICIALS.skinsuit) {
-            skinsuitConfig = OFFICIALS.skinsuit;
-          }
-          skinsuitConfig = skinsuitConfig || {};
-          const frontImg = skinsuitConfig.frontImage || "https://res.cloudinary.com/igjmhsju/image/upload/v1788797466/rsam_website/branding/rsam-logo.png";
-          const backImg  = skinsuitConfig.backImage || "https://res.cloudinary.com/igjmhsju/image/upload/v1788797469/rsam_website/branding/skater-boy.png";
+        <div class="recog-bento">
+          <!-- Left: Compact Protected Recognition Proofs -->
+          <div class="recog-bento-col">
+            <div class="recog-col-kicker"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Official Recognition</div>
+            <div class="recog-strip-list">
+              ${recogCompactTile(certData.regImage || '', "Registration Certificate", "Society Registration Record", "Verified")}
+              ${recogCompactTile(certData.panImage || '', "PAN Card", "Official Association PAN", "Verified")}
+            </div>
+          </div>
 
-          return `
-            <div class="kit-showcase-card fade-in">
-              <div class="kit-showcase-head">
-                <span class="section-tag">Official Race Uniform</span>
-                <h3>${escapeHTML(skinsuitConfig.title || 'RSAM Official Skater Skinsuit')}</h3>
-                <p class="section-desc">${escapeHTML(skinsuitConfig.subtitle || 'Mandatory official racing uniform design for all RSAM athletes')}</p>
+          <!-- Right: Compact Race Uniform Dual View -->
+          <div class="recog-bento-col recog-bento-col--kit">
+            <div class="recog-col-kicker recog-col-kicker--pink"><i class="fa-solid fa-shirt" aria-hidden="true"></i> Official Race Uniform</div>
+            <div class="kit-compact-card fade-in">
+              <div class="kit-compact-info">
+                <h3>${kitTitle}</h3>
+                <p>${kitSub}</p>
               </div>
-              <div class="kit-showcase-grid">
-                <div class="kit-view-card">
-                  <span class="kit-view-label">Front View</span>
-                  <div class="cert-img-shield">
-                    <img src="${frontImg}" alt="Front View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
-                    <div class="cert-watermark">RSAM</div>
+              <div class="kit-compact-thumbs">
+                <button type="button" class="kit-thumb-btn"
+                        data-recog-src="${escapeHTML(frontImg)}"
+                        data-recog-title="${kitTitle} — Front View"
+                        data-recog-sub="${kitSub}"
+                        aria-label="Inspect skinsuit front view">
+                  <span class="kit-view-pill">Front</span>
+                  <div class="recog-thumb-shield recog-thumb-shield--kit">
+                    <img src="${escapeHTML(frontImg)}" alt="Skinsuit Front View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false" loading="lazy" decoding="async"/>
+                    <div class="cert-watermark cert-watermark--sm">RSAM</div>
                     <div class="cert-shield-overlay"></div>
                   </div>
-                </div>
-                <div class="kit-view-card">
-                  <span class="kit-view-label">Back View</span>
-                  <div class="cert-img-shield">
-                    <img src="${backImg}" alt="Back View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
-                    <div class="cert-watermark">RSAM</div>
+                </button>
+                <button type="button" class="kit-thumb-btn"
+                        data-recog-src="${escapeHTML(backImg)}"
+                        data-recog-title="${kitTitle} — Back View"
+                        data-recog-sub="${kitSub}"
+                        aria-label="Inspect skinsuit back view">
+                  <span class="kit-view-pill">Back</span>
+                  <div class="recog-thumb-shield recog-thumb-shield--kit">
+                    <img src="${escapeHTML(backImg)}" alt="Skinsuit Back View" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false" loading="lazy" decoding="async"/>
+                    <div class="cert-watermark cert-watermark--sm">RSAM</div>
                     <div class="cert-shield-overlay"></div>
                   </div>
-                </div>
+                </button>
               </div>
             </div>
-          `;
-        })()}
+          </div>
+        </div>
 
-        <p class="cert-note-text fade-in">${certData.note || ''}</p>
+        ${certData.note ? `<p class="cert-note-text fade-in">${certData.note}</p>` : ''}
       </div>
+
+      <!-- Protected Native Dialog for Inspecting Proofs & Uniform -->
+      <dialog id="recogDocDialog" class="recog-dialog" closedby="any" aria-labelledby="recogDialogTitle">
+        <div class="recog-dialog-panel">
+          <div class="recog-dialog-head">
+            <div>
+              <h3 id="recogDialogTitle" class="recog-dialog-title">Official Document</h3>
+              <p id="recogDialogSub" class="recog-dialog-sub"></p>
+            </div>
+            <button type="button" class="recog-dialog-close" id="recogDialogClose" aria-label="Close document preview">&times;</button>
+          </div>
+          <div class="recog-dialog-body">
+            <div class="cert-img-shield">
+              <img id="recogDialogImg" src="" alt="" class="cert-img" draggable="false" oncontextmenu="return false" onmousedown="return false"/>
+              <div class="cert-watermark">RSAM</div>
+              <div class="cert-shield-overlay"></div>
+            </div>
+          </div>
+        </div>
+      </dialog>
     </section>
   `);
 }
@@ -1487,42 +1605,41 @@ function renderConnect() {
   const addressText = connect.address || "139, Rana Bhawan, Near 23 PAC, Kanth Road, Moradabad, Uttar Pradesh - 244001";
 
   mount("app-connect", `
-    <!-- Main Page Contact Section -->
-    <section class="section connect-section" id="connect">
+    <!-- Main Page Minimal Contact Strip -->
+    <section class="section connect-section connect-section--minimal" id="connect">
       <div class="container">
-        <div class="section-head text-center fade-in">
-          <span class="section-tag">GET IN TOUCH</span>
-          <h2 class="section-title">Contact RSAM Moradabad</h2>
-          <p class="section-desc">Have questions regarding Annual Athlete Registration, Championship Circulars, or Track Training? Reach out to our team directly.</p>
-        </div>
-
-        <div class="contact-grid fade-in" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:1.5rem; margin-top:2rem;">
-          <!-- Moradabad HQ Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
-            <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(0,123,167,0.15); color:var(--orange); display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-location-dot"></i></div>
-            <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Association Headquarters</h3>
-            <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">${addressText}</p>
-            <a href="https://maps.google.com/?q=Rana+Bhawan+Near+23+PAC+Kanth+Road+Moradabad" target="_blank" rel="noopener" class="contact-link-btn" style="color:#38bdf8; font-weight:700; text-decoration:none; font-size:0.85rem;">📍 Open in Google Maps</a>
+        <div class="connect-minimal-bar fade-in">
+          <div class="connect-minimal-lead">
+            <span class="section-tag">GET IN TOUCH</span>
+            <h2 class="connect-minimal-title">Contact <span class="accent">RSAM</span></h2>
+            <p class="connect-minimal-sub">Registration, circulars &amp; track inquiries.</p>
           </div>
 
-          <!-- Official Email Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
-            <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(245,158,11,0.15); color:#fbbf24; display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-envelope"></i></div>
-            <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Email Support</h3>
-            <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">Write to our technical and administrative desk for official circulars and verified certificates.</p>
-            <a href="mailto:${emailAddr}" class="contact-link-btn" style="color:#fbbf24; font-weight:700; text-decoration:none; font-size:0.85rem;">✉️ ${emailAddr}</a>
+          <div class="connect-minimal-links">
+            <a href="tel:${phoneNo.replace(/[^+\d]/g,"")}" class="connect-chip">
+              <i class="fa-solid fa-phone" aria-hidden="true"></i>
+              <span>${phoneNo}</span>
+            </a>
+            <a href="mailto:${emailAddr}" class="connect-chip">
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+              <span>${emailAddr}</span>
+            </a>
+            <a href="https://maps.google.com/?q=Rana+Bhawan+Near+23+PAC+Kanth+Road+Moradabad" target="_blank" rel="noopener" class="connect-chip connect-chip--addr" title="${escapeHTML(addressText)}">
+              <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+              <span>Kanth Road, Moradabad ↗</span>
+            </a>
           </div>
 
-          <!-- Social Channels Card -->
-          <div class="contact-card" style="background:var(--bg-card, #111216); border:1px solid var(--border); border-radius:16px; padding:1.5rem; text-align:center;">
-            <div class="contact-card-icon" style="width:54px; height:54px; border-radius:50%; background:rgba(168,85,247,0.15); color:#c084fc; display:inline-flex; align-items:center; justify-content:center; font-size:1.4rem; margin-bottom:1rem;"><i class="fa-solid fa-share-nodes"></i></div>
-            <h3 style="font-family:'Rajdhani',sans-serif; font-size:1.3rem; margin-bottom:0.5rem; color:var(--text);">Official Social Channels</h3>
-            <p style="font-size:0.9rem; color:var(--text-muted); margin-bottom:1rem; line-height:1.5;">Follow RSAM on YouTube, Instagram & WhatsApp Channel for live updates and championship streams.</p>
-            <div style="display:flex; justify-content:center; gap:0.6rem; flex-wrap:wrap;">
-              <a href="${youtubeUrl}" target="_blank" rel="noopener" style="padding:0.5rem 0.8rem; border-radius:8px; background:#FF0000; color:#fff; font-weight:700; font-size:0.8rem; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;"><i class="fa-brands fa-youtube"></i> YouTube</a>
-              <a href="${instagramUrl}" target="_blank" rel="noopener" style="padding:0.5rem 0.8rem; border-radius:8px; background:linear-gradient(45deg, #f09433, #dc2743, #bc1888); color:#fff; font-weight:700; font-size:0.8rem; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;"><i class="fa-brands fa-instagram"></i> Instagram</a>
-              <a href="${waChannelUrl}" target="_blank" rel="noopener" style="padding:0.5rem 0.8rem; border-radius:8px; background:#25D366; color:#fff; font-weight:700; font-size:0.8rem; text-decoration:none; display:inline-flex; align-items:center; gap:0.3rem;"><i class="fa-brands fa-whatsapp"></i> Channel</a>
-            </div>
+          <div class="connect-minimal-socials" aria-label="Official social channels">
+            <a href="${youtubeUrl}" target="_blank" rel="noopener" class="connect-icon-btn connect-icon-btn--yt" aria-label="YouTube" title="YouTube @rsam_mbd">
+              <i class="fa-brands fa-youtube" aria-hidden="true"></i>
+            </a>
+            <a href="${instagramUrl}" target="_blank" rel="noopener" class="connect-icon-btn connect-icon-btn--ig" aria-label="Instagram" title="Instagram @rsam_mbd_official">
+              <i class="fa-brands fa-instagram" aria-hidden="true"></i>
+            </a>
+            <a href="${waChannelUrl}" target="_blank" rel="noopener" class="connect-icon-btn connect-icon-btn--wa" aria-label="WhatsApp Channel" title="Join WhatsApp Channel">
+              <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+            </a>
           </div>
         </div>
       </div>
