@@ -11,6 +11,9 @@ function initInteractions() {
   let skateMouseX = 0;
   let skateMouseY = 0;
 
+  const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  let lastNavUpdateTs = 0;
+
   function applyHeroSkateParallax() {
     skateParallaxRaf = null;
     const y = window.scrollY || 0;
@@ -18,29 +21,34 @@ function initInteractions() {
     const scrollHint = document.querySelector('.hero-scroll-hint');
     if (navbar) navbar.classList.toggle('scrolled', y > 50);
     if (scrollHint) scrollHint.classList.toggle('hidden', y > 80);
-    updateActiveNavLink();
 
-    if (!prefersReducedMotion) {
+    // Throttle active nav/jump-pill layout reads to avoid scroll jank
+    const now = performance.now();
+    if (now - lastNavUpdateTs > 120) {
+      lastNavUpdateTs = now;
+      updateActiveNavLink();
+    }
+
+    if (!prefersReducedMotion && !isCoarsePointer) {
       const stage = document.getElementById('heroSkateStage');
-      const isPaused = stage && stage.classList.contains('is-paused');
       const heroEl = document.getElementById('home');
-      if (heroEl && !isPaused) {
+      const isPaused = (stage && stage.classList.contains('is-paused')) || (heroEl && heroEl.classList.contains('is-offscreen'));
+      if (heroEl && !isPaused && y < heroEl.offsetHeight * 1.1) {
         const progress = Math.min(1, Math.max(0, y / Math.max(1, heroEl.offsetHeight)));
         const inlineEl = document.getElementById('heroInlineParallax');
         const quadEl = document.getElementById('heroQuadParallax');
+        // Both skates glide forward-right along the banked track curve
         if (inlineEl) {
-          const tx = progress * -32 + skateMouseX * 14;
-          const ty = progress * 44 + skateMouseY * 9;
-          const rot = progress * -5 + skateMouseX * 2.2;
-          const sc = 1 + progress * 0.08;
-          inlineEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+          const tx = progress * 34 + skateMouseX * 12;
+          const ty = progress * 18 + skateMouseY * 6;
+          const rot = progress * -2 + skateMouseX * 1.2;
+          inlineEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
         }
         if (quadEl) {
-          const tx = progress * 30 - skateMouseX * 13;
-          const ty = progress * 38 + skateMouseY * 8;
-          const rot = progress * 5 - skateMouseX * 2;
-          const sc = 1 + progress * 0.07;
-          quadEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+          const tx = progress * 24 + skateMouseX * 9;
+          const ty = progress * 14 + skateMouseY * 5;
+          const rot = progress * -1.5 + skateMouseX * 1;
+          quadEl.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(2)}deg)`;
         }
       }
     }
@@ -50,7 +58,7 @@ function initInteractions() {
     if (skateParallaxRaf === null) skateParallaxRaf = requestAnimationFrame(applyHeroSkateParallax);
   }, { passive: true });
 
-  if (!prefersReducedMotion) {
+  if (!prefersReducedMotion && !isCoarsePointer) {
     document.addEventListener('mousemove', (e) => {
       if (window.scrollY > window.innerHeight) return;
       const stage = document.getElementById('heroSkateStage');
@@ -60,6 +68,43 @@ function initInteractions() {
       if (skateParallaxRaf === null) skateParallaxRaf = requestAnimationFrame(applyHeroSkateParallax);
     }, { passive: true });
   }
+
+  // Pause off-screen heavy CSS animations (hero skates & officials wheels/waves) for silky 60fps scrolling
+  if ('IntersectionObserver' in window) {
+    const perfObs = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+      });
+    }, { rootMargin: '80px 0px' });
+    ['home', 'officials'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) perfObs.observe(el);
+    });
+  }
+
+  // About RSAM / About RSFI Tab Switcher (event delegation survives re-renders)
+  function switchAboutTab(tabName) {
+    const target = tabName === 'rsfi' ? 'rsfi' : 'rsam';
+    document.querySelectorAll('[data-about-tab]').forEach(btn => {
+      const active = btn.dataset.aboutTab === target;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+    const rsamPanel = document.getElementById('panel-rsam');
+    const rsfiPanel = document.getElementById('panel-rsfi');
+    if (rsamPanel) { rsamPanel.hidden = target !== 'rsam'; rsamPanel.classList.toggle('active', target === 'rsam'); }
+    if (rsfiPanel) { rsfiPanel.hidden = target !== 'rsfi'; rsfiPanel.classList.toggle('active', target === 'rsfi'); }
+  }
+  document.addEventListener('click', (e) => {
+    const tabBtn = e.target.closest('[data-about-tab]');
+    if (tabBtn) {
+      switchAboutTab(tabBtn.dataset.aboutTab);
+      return;
+    }
+    const rsfiLink = e.target.closest('a[href="#rsfi"]');
+    if (rsfiLink) switchAboutTab('rsfi');
+  });
+  if (location.hash === '#rsfi') switchAboutTab('rsfi');
 
   // Protected Official Recognition & Uniform dialog (delegation survives re-renders)
   document.addEventListener('click', (e) => {

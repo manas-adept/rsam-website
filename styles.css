@@ -8112,3 +8112,499 @@ body.has-ticker .hero-skate-pause-btn--corner {
     display: none !important;
   }
 }
+
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   TRACK-ALIGNED DUAL SKATES, CRISP REFEREE NAMES,
+   MARQUEE DIVIDERS, ABOUT TABS, MOBILE JUMP PILLS &
+   60FPS PERFORMANCE OVERHAUL
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+
+/* ── 1. Eliminate Heavy Blur / Repaint Bottlenecks ── */
+.hero-glow,
+.aurora-blob,
+.hero-skate-halo {
+  filter: none !important;
+  backdrop-filter: none !important;
+}
+.hero-wheels-svg {
+  mix-blend-mode: normal !important;
+}
+.hero-track-backdrop {
+  will-change: auto;
+  transform: none;
+  filter: none;
+}
+.navbar.spotlight-nav,
+.connect-chip,
+.hero-skate-pause-btn,
+.g-album-count {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+/* Skip rendering below-the-fold sections until scrolled near them */
+#app-officials,
+#app-news,
+#app-highlights,
+#app-gallery,
+#app-downloads,
+#app-certificate,
+#app-connect {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 460px;
+}
+/* Pause off-screen & hero animations for silky 60fps */
+.hero--banked.is-offscreen .hero-skate-enter,
+.hero--banked.is-offscreen .hero-skate-float,
+.hero--banked.is-offscreen .whl-spin,
+.hero--banked.is-offscreen .streak,
+.officials.is-offscreen .wheel-spin-ring,
+.officials.is-offscreen .ref-waves-svg {
+  animation-play-state: paused !important;
+}
+
+/* ── 2. Banked Track Hero: Grounded Racing Skates (Zero Labels!) ── */
+.hero.hero--banked {
+  min-height: clamp(560px, 84svh, 760px) !important;
+  padding: calc(var(--nav-h, 60px) + 1rem) clamp(1rem, 3vw, 2rem) 0 !important;
+  justify-content: flex-start !important;
+}
+body.has-ticker .hero.hero--banked {
+  padding-top: calc(var(--nav-h, 60px) + 46px + 0.8rem) !important;
+}
+.hero--banked .hero-track-backdrop {
+  inset: 0;
+  opacity: 0.72;
+  background-position: center 62%;
+}
+[data-theme="light"] .hero--banked .hero-track-backdrop {
+  opacity: 0.22;
+}
+.hero--banked .hero-vignette {
+  background:
+    linear-gradient(180deg, rgba(7, 8, 11, 0.92) 0%, rgba(7, 8, 11, 0.62) 34%, rgba(7, 8, 11, 0.14) 64%, rgba(7, 8, 11, 0.58) 100%) !important;
+}
+[data-theme="light"] .hero--banked .hero-vignette {
+  background:
+    linear-gradient(180deg, rgba(248, 250, 252, 0.95) 0%, rgba(248, 250, 252, 0.75) 38%, rgba(248, 250, 252, 0.35) 70%, rgba(248, 250, 252, 0.85) 100%) !important;
+}
+
+.hero-inner.hero-inner--track {
+  position: relative;
+  z-index: 3;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1280px;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 0.5rem !important;
+}
+.hero-content.hero-content--arena {
+  position: relative;
+  z-index: 6;
+  max-width: 720px;
+  text-align: center !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: clamp(0.4rem, 1.8vw, 1.4rem);
+}
+.hero-content--arena .hero-badge {
+  font-size: 0.7rem;
+  padding: 0.24rem 0.8rem;
+  margin-bottom: 0.5rem;
+}
+.hero-content--arena .hero-title {
+  font-size: clamp(2.1rem, 4.8vw, 3.65rem) !important;
+  line-height: 1.03 !important;
+  margin-bottom: 0.45rem !important;
+}
+.hero-content--arena .hero-desc {
+  font-size: clamp(0.86rem, 1.25vw, 0.98rem) !important;
+  max-width: 540px;
+  margin: 0 auto 0.85rem !important;
+  line-height: 1.46;
+}
+.hero-content--arena .hero-cta {
+  justify-content: center !important;
+  gap: 0.65rem !important;
+}
+.hero-content--arena .hero-cta a {
+  padding: 0.58rem 1.25rem !important;
+  font-size: 0.86rem !important;
+}
+
+/* Skates positioned directly ON the curved banked track lanes */
+.hero-track-racers {
+  position: relative;
+  width: 100%;
+  max-width: 1180px;
+  height: clamp(190px, 32vw, 310px);
+  margin-top: auto;
+  pointer-events: none;
+}
+.track-racer {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+/* Outer banked curve (left-mid, slightly higher & deeper along the curve) */
+.track-racer--quad {
+  left: 11%;
+  bottom: 24%;
+  width: clamp(135px, 23vw, 275px);
+  z-index: 2;
+  transform: rotate(4deg);
+}
+/* Inner foreground racing lane (right-center, closer & lower on the gloss track) */
+.track-racer--inline {
+  right: 12%;
+  bottom: 6%;
+  width: clamp(185px, 33vw, 415px);
+  z-index: 4;
+  transform: rotate(-2.5deg);
+}
+.track-racer .hero-quad-parallax,
+.track-racer .hero-inline-parallax {
+  width: 100%;
+  max-width: none;
+}
+.track-racer img {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
+}
+.track-contact-shadow {
+  position: relative;
+  margin-top: -10px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 55%, transparent 78%);
+  z-index: -1;
+}
+.track-contact-shadow--quad {
+  width: 82%;
+  transform: skewX(-18deg);
+}
+.track-contact-shadow--inline {
+  width: 88%;
+  transform: skewX(-22deg);
+}
+
+/* Speed streaks aligned with the track banking */
+.hero-speed-streaks--track .streak {
+  height: 2px;
+  transform-origin: left center;
+}
+.hero-speed-streaks--track .streak--1 { top: 58%; left: 0; width: 140px; }
+.hero-speed-streaks--track .streak--2 { top: 72%; left: 6%; width: 185px; }
+.hero-speed-streaks--track .streak--3 { top: 82%; left: 18%; width: 160px; background: linear-gradient(90deg, transparent, rgba(255, 45, 149, 0.78)); }
+.hero-speed-streaks--track .streak--4 { top: 66%; left: 32%; width: 120px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45)); }
+
+/* Compositor-only track-following glide (ZERO blur keyframes = zero lag!) */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-skate-enter--quad {
+    animation: trackGlideQuadIn 1.3s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
+  }
+  .hero-skate-enter--inline {
+    animation: trackGlideInlineIn 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  .hero-skate-float--quad {
+    animation: trackPaceQuad 4.8s ease-in-out infinite 1.4s;
+  }
+  .hero-skate-float--inline {
+    animation: trackPaceInline 4.4s ease-in-out infinite 1.5s;
+  }
+  .whl-spin--quad {
+    animation: wheelSpinMotionCW 0.9s linear infinite;
+  }
+  .whl-spin--fast {
+    animation: wheelSpinMotionCW 0.78s linear infinite;
+  }
+  .hero-speed-streaks--track .streak--1 { animation: trackStreakFly 1.35s linear infinite 0s; }
+  .hero-speed-streaks--track .streak--2 { animation: trackStreakFly 1.1s linear infinite 0.3s; }
+  .hero-speed-streaks--track .streak--3 { animation: trackStreakFly 1.45s linear infinite 0.55s; }
+  .hero-speed-streaks--track .streak--4 { animation: trackStreakFly 1.2s linear infinite 0.8s; }
+}
+@keyframes trackGlideQuadIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-150px, -28px, 0) scale(0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes trackGlideInlineIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-210px, -36px, 0) scale(0.42);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes trackPaceQuad {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(14px, 3px, 0); }
+}
+@keyframes trackPaceInline {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50%      { transform: translate3d(18px, 4px, 0); }
+}
+@keyframes trackStreakFly {
+  0%   { opacity: 0; transform: translate3d(0, 0, 0) rotate(3deg); }
+  20%  { opacity: 0.7; }
+  85%  { opacity: 0.4; }
+  100% { opacity: 0; transform: translate3d(420px, 22px, 0) rotate(3deg); }
+}
+
+/* ── 3. Crisp Readable Referee Names Over Wavy Lines ── */
+.ref-waves-bg {
+  top: 72px !important;
+  height: 235px !important;
+  bottom: auto !important;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 72%, transparent 100%);
+  opacity: 0.7 !important;
+}
+.ref-capsule-meta {
+  position: relative;
+  z-index: 4;
+  margin-top: 0.55rem !important;
+  padding: 0.42rem 0.65rem 0.48rem;
+  border-radius: 10px;
+  background: rgba(12, 14, 19, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  width: 100%;
+  box-sizing: border-box;
+}
+.ref-capsule-meta .oc-name {
+  color: #FFFFFF !important;
+  font-size: 0.9rem !important;
+  line-height: 1.22 !important;
+  text-shadow: none !important;
+}
+.ref-capsule-meta .ref-role-pill {
+  font-size: 0.58rem !important;
+  white-space: nowrap;
+}
+[data-theme="light"] .ref-capsule-meta {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(10, 10, 10, 0.1);
+}
+[data-theme="light"] .ref-capsule-meta .oc-name {
+  color: #0A0A0A !important;
+}
+
+/* ── 4. Live Race-Style Marquee Dividers ──────────── */
+.race-marquee-band {
+  width: 100%;
+  overflow: hidden;
+  background: linear-gradient(90deg, #005F82 0%, #007BA7 50%, #005F82 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.52rem 0;
+  color: #FFFFFF;
+}
+.race-marquee-band--pink {
+  background: linear-gradient(90deg, #B81563 0%, #FF2D95 50%, #B81563 100%);
+}
+.race-marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  width: max-content;
+  font-family: 'Space Grotesk', 'Rajdhani', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.race-marquee-track i {
+  font-size: 0.68rem;
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .race-marquee-track {
+    animation: raceMarqueeScroll 26s linear infinite;
+  }
+  .race-marquee-track--rev {
+    animation: raceMarqueeScroll 30s linear infinite reverse;
+  }
+  .race-marquee-band:hover .race-marquee-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes raceMarqueeScroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* ── 5. Compact Tabbed About RSAM / About RSFI Panel ── */
+.anchor-offset {
+  position: relative;
+  top: -80px;
+  display: block;
+  height: 0;
+  pointer-events: none;
+}
+.about-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.9rem;
+  margin-bottom: 1.15rem;
+}
+.section-header--left {
+  text-align: left !important;
+  margin-bottom: 0 !important;
+}
+.about-tabs {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-s);
+  gap: 0.22rem;
+}
+.about-tab-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 0.42rem 1rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.about-tab-btn:hover {
+  color: var(--text);
+}
+.about-tab-btn.active {
+  background: #007BA7;
+  color: #FFFFFF;
+}
+.about-tab-panel[hidden] {
+  display: none !important;
+}
+.rsfi-body--compact {
+  background: var(--bg-card);
+  border: 1px solid var(--border-s);
+  border-left: 3px solid #FF2D95;
+  border-radius: 14px;
+  padding: 1.15rem 1.35rem;
+}
+[data-theme="light"] .about-tabs,
+[data-theme="light"] .rsfi-body--compact {
+  background: #FFFFFF;
+  border-color: rgba(10, 10, 10, 0.12);
+}
+
+/* ── 6. Mobile Sticky Section Jump Pills ──────────── */
+.mobile-jump-bar {
+  display: none;
+}
+@media (max-width: 768px) {
+  .mobile-jump-bar {
+    position: fixed;
+    top: 58px;
+    left: 0;
+    right: 0;
+    z-index: 9990;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding: 0.4rem 0.75rem;
+    background: rgba(10, 10, 10, 0.94);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  body.has-ticker .mobile-jump-bar {
+    top: 96px;
+  }
+  .hero.hero--banked {
+    padding-top: calc(var(--nav-h, 58px) + 46px + 0.8rem) !important;
+  }
+  body.has-ticker .hero.hero--banked {
+    padding-top: calc(var(--nav-h, 58px) + 38px + 46px + 0.8rem) !important;
+  }
+  .mobile-jump-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .mjump-pill {
+    flex: 0 0 auto;
+    scroll-snap-align: start;
+    padding: 0.28rem 0.76rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #CBD5E1;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.04);
+    white-space: nowrap;
+  }
+  .mjump-pill:active,
+  .mjump-pill:hover {
+    background: #007BA7;
+    border-color: #007BA7;
+    color: #FFFFFF;
+  }
+  [data-theme="light"] .mobile-jump-bar {
+    background: rgba(248, 250, 252, 0.94);
+    border-bottom-color: rgba(10, 10, 10, 0.08);
+  }
+  [data-theme="light"] .mjump-pill {
+    color: #0F172A;
+    background: #FFFFFF;
+    border-color: rgba(10, 10, 10, 0.14);
+  }
+
+  .hero-skate-pause-btn--corner {
+    top: calc(var(--nav-h, 58px) + 52px) !important;
+  }
+  body.has-ticker .hero-skate-pause-btn--corner {
+    top: calc(var(--nav-h, 58px) + 38px + 52px) !important;
+  }
+
+  /* Responsive banked-track skates on mobile (zero overlap!) */
+  .hero.hero--banked {
+    min-height: 500px !important;
+    padding-bottom: 0 !important;
+  }
+  .hero-track-racers {
+    height: 168px;
+    margin-top: 0.6rem;
+  }
+  .track-racer--quad {
+    left: 1%;
+    bottom: 26%;
+    width: 140px;
+  }
+  .track-racer--inline {
+    right: 1%;
+    bottom: 6%;
+    width: 184px;
+  }
+  .about-header-row {
+    align-items: flex-start;
+  }
+  .ref-capsule-meta {
+    padding: 0.34rem 0.42rem 0.4rem;
+  }
+  .ref-capsule-meta .oc-name {
+    font-size: 0.78rem !important;
+  }
+}

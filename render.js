@@ -382,6 +382,16 @@ function renderNavbar() {
         </div>
       </div>
     </nav>
+    <nav class="mobile-jump-bar" id="mobileJumpBar" aria-label="Quick section navigation">
+      <a href="#about" class="mjump-pill">About</a>
+      <a href="#officials" class="mjump-pill">Officials</a>
+      <a href="#news" class="mjump-pill">News</a>
+      <a href="#highlights" class="mjump-pill">Highlights</a>
+      <a href="#gallery" class="mjump-pill">Gallery</a>
+      <a href="#downloads" class="mjump-pill">Downloads</a>
+      <a href="#certificate" class="mjump-pill">Proofs</a>
+      <a href="#connect" class="mjump-pill">Contact</a>
+    </nav>
   `);
 
 }
@@ -413,19 +423,16 @@ function renderHero() {
         ${carouselImages.map((_, i) => `<button class="hc-dot${i === 0 ? ' active' : ''}" data-i="${i}" aria-label="Slide ${i+1}"></button>`).join("")}
       </div>
     </div>` : `
-    <div class="hero-dual-stage" id="heroSkateStage">
-      <div class="hero-speed-streaks" aria-hidden="true">
+    <div class="hero-track-racers" id="heroSkateStage">
+      <div class="hero-speed-streaks hero-speed-streaks--track" aria-hidden="true">
         <span class="streak streak--1"></span>
         <span class="streak streak--2"></span>
         <span class="streak streak--3"></span>
         <span class="streak streak--4"></span>
-        <span class="streak streak--5"></span>
-        <span class="streak streak--6"></span>
       </div>
 
-      <!-- Left Lane: High-Quality Quad Speed Skate -->
-      <div class="hero-lane hero-lane--quad" aria-hidden="true">
-        <div class="hero-skate-halo hero-skate-halo--quad"></div>
+      <!-- Outer Banked Lane: Quad Speed Skate racing along the curve -->
+      <div class="track-racer track-racer--quad" aria-hidden="true">
         <div class="hero-skate-enter hero-skate-enter--quad">
           <div class="hero-skate-float hero-skate-float--quad">
             <div class="hero-skate-parallax hero-quad-parallax" id="heroQuadParallax">
@@ -433,7 +440,7 @@ function renderHero() {
                 <source srcset="assets/branding/hero-quad-skate.webp" type="image/webp" />
                 <img
                   src="assets/branding/hero-quad-skate.png"
-                  alt="RSAM quad speed skate"
+                  alt="RSAM quad speed skate racing on banked track"
                   class="hero-skate-img hero-quad-img"
                   width="900"
                   height="584"
@@ -454,33 +461,27 @@ function renderHero() {
                     <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.7"/>
                   </linearGradient>
                 </defs>
-                <!-- Quad rear wheel -->
                 <g transform="translate(148 446)">
                   <g class="whl-spin whl-spin--quad">
                     <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
                     <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
-                    <circle r="44" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="18 18" opacity="0.55"/>
                   </g>
                 </g>
-                <!-- Quad front wheel -->
                 <g transform="translate(762 444)">
                   <g class="whl-spin whl-spin--quad">
                     <circle r="118" fill="none" stroke="url(#qWhlCyan)" stroke-width="6.5" stroke-dasharray="90 56 38 50" stroke-linecap="round"/>
                     <circle r="84" fill="none" stroke="url(#qWhlPink)" stroke-width="3.5" stroke-dasharray="52 38" stroke-linecap="round" opacity="0.8"/>
-                    <circle r="44" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="18 18" opacity="0.55"/>
                   </g>
                 </g>
               </svg>
             </div>
           </div>
         </div>
-        <div class="hero-skate-shadow hero-skate-shadow--quad"></div>
-        <span class="hero-lane-tag">QUAD SPEED</span>
+        <div class="track-contact-shadow track-contact-shadow--quad"></div>
       </div>
 
-      <!-- Right Lane: High-Quality Inline Speed Skate (coming from far behind) -->
-      <div class="hero-lane hero-lane--inline" aria-hidden="true">
-        <div class="hero-skate-halo hero-skate-halo--inline"></div>
+      <!-- Inner Foreground Racing Lane: Inline Speed Skate racing along the same banked curve -->
+      <div class="track-racer track-racer--inline" aria-hidden="true">
         <div class="hero-skate-enter hero-skate-enter--inline">
           <div class="hero-skate-float hero-skate-float--inline">
             <div class="hero-skate-parallax hero-inline-parallax" id="heroInlineParallax">
@@ -488,7 +489,7 @@ function renderHero() {
                 <source srcset="assets/branding/hero-inline-skate.webp" type="image/webp" />
                 <img
                   src="assets/branding/hero-inline-skate.png"
-                  alt="RSAM inline speed skate"
+                  alt="RSAM inline speed skate racing on banked track"
                   class="hero-skate-img hero-inline-img"
                   width="980"
                   height="541"
@@ -510,44 +511,35 @@ function renderHero() {
                     <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.65"/>
                   </linearGradient>
                 </defs>
-                <!-- Inline Wheel 1 -->
                 <g transform="translate(126 410)">
                   <g class="whl-spin whl-spin--fast">
                     <circle r="102" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="84 52 34 46" stroke-linecap="round"/>
                     <circle r="70" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="44 34" stroke-linecap="round" opacity="0.82"/>
-                    <circle r="34" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.58"/>
                   </g>
                 </g>
-                <!-- Inline Wheel 2 -->
                 <g transform="translate(368 414)">
                   <g class="whl-spin whl-spin--fast">
                     <circle r="104" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="86 52 36 46" stroke-linecap="round"/>
                     <circle r="72" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="46 34" stroke-linecap="round" opacity="0.8"/>
-                    <circle r="35" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.56"/>
                   </g>
                 </g>
-                <!-- Inline Wheel 3 -->
                 <g transform="translate(616 416)">
                   <g class="whl-spin whl-spin--fast">
                     <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
                     <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
-                    <circle r="36" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.55"/>
                   </g>
                 </g>
-                <!-- Inline Wheel 4 -->
                 <g transform="translate(860 420)">
                   <g class="whl-spin whl-spin--fast">
                     <circle r="106" fill="none" stroke="url(#whlCyan)" stroke-width="6.5" stroke-dasharray="88 54 36 48" stroke-linecap="round"/>
                     <circle r="74" fill="none" stroke="url(#whlPink)" stroke-width="3.2" stroke-dasharray="48 34" stroke-linecap="round" opacity="0.78"/>
-                    <circle r="36" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="16 16" opacity="0.55"/>
                   </g>
                 </g>
               </svg>
             </div>
           </div>
         </div>
-        <div class="hero-skate-shadow hero-skate-shadow--inline"></div>
-        <span class="hero-lane-tag hero-lane-tag--inline">INLINE SPEED</span>
+        <div class="track-contact-shadow track-contact-shadow--inline"></div>
       </div>
     </div>`;
 
@@ -555,8 +547,6 @@ function renderHero() {
     <section class="hero hero--banked" id="home">
       <div class="hero-ambient-bg" aria-hidden="true">
         <div class="hero-track-backdrop"></div>
-        <div class="hero-glow hero-glow--blue"></div>
-        <div class="hero-glow hero-glow--pink"></div>
         <div class="hero-grid-lines"></div>
         <div class="hero-vignette"></div>
       </div>
@@ -566,8 +556,8 @@ function renderHero() {
         <i class="fa-solid fa-pause" aria-hidden="true"></i>
       </button>`}
 
-      <div class="hero-inner hero-inner--showcase">
-        <div class="hero-content hero-content--compact">
+      <div class="hero-inner hero-inner--track">
+        <div class="hero-content hero-content--arena">
           <div class="hero-badge">${hero.badge}</div>
           <h1 class="hero-title">
             <span class="word-roll">${hero.titleLine1}</span>
@@ -578,11 +568,6 @@ function renderHero() {
           <div class="hero-cta">${ctaButtons}</div>
         </div>
         ${carouselHTML}
-      </div>
-
-      <div class="hero-scroll-hint">
-        <div class="scroll-dot"></div>
-        <span>Scroll to explore</span>
       </div>
     </section>
   `);
@@ -622,22 +607,41 @@ function renderAbout() {
 
   mount("app-about", `
     <section class="about section" id="about">
+      <span id="rsfi" class="anchor-offset" aria-hidden="true"></span>
       <div class="container">
-        <div class="section-header">
-          <span class="section-tag">Who We Are</span>
-          <h2>About <span class="accent">RSAM</span></h2>
-        </div>
-        <div class="about-grid">
-          <div class="about-text fade-in">
-            ${paragraphs}
+        <div class="about-header-row">
+          <div class="section-header section-header--left">
+            <span class="section-tag">Who We Are</span>
+            <h2>About <span class="accent">RSAM &amp; RSFI</span></h2>
           </div>
-          <div class="about-affiliation fade-in">
-            <p class="affil-heading">${about.affiliationsHeading}</p>
-            <div class="affil-logo-grid">${affilItems}</div>
-            <div class="about-stats">${stats}</div>
+          <div class="about-tabs" role="tablist" aria-label="About sections">
+            <button type="button" class="about-tab-btn active" role="tab" id="tab-rsam" aria-selected="true" aria-controls="panel-rsam" data-about-tab="rsam">About RSAM</button>
+            <button type="button" class="about-tab-btn" role="tab" id="tab-rsfi" aria-selected="false" aria-controls="panel-rsfi" data-about-tab="rsfi">About RSFI</button>
           </div>
         </div>
 
+        <div class="about-tab-panel active" role="tabpanel" id="panel-rsam" aria-labelledby="tab-rsam">
+          <div class="about-grid">
+            <div class="about-text fade-in">
+              ${paragraphs}
+            </div>
+            <div class="about-affiliation fade-in">
+              <p class="affil-heading">${about.affiliationsHeading}</p>
+              <div class="affil-logo-grid">${affilItems}</div>
+              <div class="about-stats">${stats}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="about-tab-panel" role="tabpanel" id="panel-rsfi" aria-labelledby="tab-rsfi" hidden>
+          <div class="rsfi-body rsfi-body--compact">
+            <p>The Roller Skating Federation of India (INDIA SKATE) registered in 1955, Permanent Head office A695 Shastri Nagar New Delhi India, is affiliated with World Skate (World Parent body of Roller Skating) since 1971. R.S.F.I is founder member of the Asian body World Skate Asia (In 1978). Roller Skating Federation of India was accorded recognition by the Government of India since September 1990 followed by recognition by the Indian Olympic Association.</p>
+            <p>National Championships are conducted for age groups, Cadet, Sub Juniors, Juniors, Seniors &amp; Masters (Men &amp; Women) for disciplines i.e. Skateboarding, Artistic Skating, Speed Skating, Inline Freestyle, Roller Freestyle, Roller Hockey, Inline Hockey, Inline Downhill, Inline Alpine, Roller Derby &amp; Roller Scooter, Skate cross.</p>
+            <p>Roller Skating is a part of All India University Games, SGFI Nationals, CBSE Nationals, KV Nationals and ICSE Nationals.</p>
+            <p>Indian Team is overall <strong>2nd in Asia</strong>. Roller Skating was included in the 1992 Olympic Games as a demonstration event and as a medal event in the 16th Asian Games 2010 in Guangzhou, 3rd Beach Asian Games 2012 in China, World University Games 2017 in Taiwan, 18th Asian Games 2018 in Indonesia, Youth Olympic Games 2018 in Argentina, 2020 Olympic Games &amp; 2024 Olympic Games.</p>
+            <p>India team has achieved <strong>2nd and 3rd position</strong> in Asian Championships. Roller skating is a medal event in National Games, Asian Games, Olympic Games, World University Championships and Youth Olympic Games.</p>
+          </div>
+        </div>
       </div>
     </section>
   `);
@@ -729,6 +733,30 @@ function renderOfficials() {
   }
 
   mount("app-officials", `
+    <div class="race-marquee-band" aria-hidden="true">
+      <div class="race-marquee-track">
+        <span>UPRSA · RSFI · MORADABAD</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>250+ REGISTERED ATHLETES</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>30+ CHAMPIONSHIPS</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>100+ MEDALS WON</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>DISTRICT TO NATIONALS</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>UPRSA · RSFI · MORADABAD</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>250+ REGISTERED ATHLETES</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>30+ CHAMPIONSHIPS</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>100+ MEDALS WON</span>
+        <i class="fa-solid fa-bolt"></i>
+        <span>DISTRICT TO NATIONALS</span>
+        <i class="fa-solid fa-bolt"></i>
+      </div>
+    </div>
     <section class="officials section dark-section" id="officials">
       <div class="container">
         <div class="section-header">
@@ -1486,6 +1514,26 @@ function renderCertificate() {
   const kitSub = escapeHTML(skinsuitConfig.subtitle || 'Mandatory racing uniform for all RSAM athletes');
 
   mount("app-certificate", `
+    <div class="race-marquee-band race-marquee-band--pink" aria-hidden="true">
+      <div class="race-marquee-track race-marquee-track--rev">
+        <span>SPEED · DISCIPLINE · UNITY</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>OFFICIAL RSAM ACCREDITATION</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>BANKED TRACK &amp; ROAD RACING</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>INLINE &amp; QUAD CHAMPIONS</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>SPEED · DISCIPLINE · UNITY</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>OFFICIAL RSAM ACCREDITATION</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>BANKED TRACK &amp; ROAD RACING</span>
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>INLINE &amp; QUAD CHAMPIONS</span>
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+    </div>
     <section class="certificate section" id="certificate">
       <div class="container">
         <div class="section-header section-header--compact">
@@ -1771,25 +1819,9 @@ function renderFooter() {
   `);
 }
 
-/* ── About RSFI ───────────────────────────────────── */
+/* ── About RSFI (merged into tabbed #about panel) ─── */
 function renderRsfi() {
-  mount("app-rsfi", `
-    <section class="rsfi-section section" id="rsfi">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">National Federation</span>
-          <h2>About <span class="accent">RSFI</span></h2>
-        </div>
-        <div class="rsfi-body">
-          <p>The Roller Skating Federation of India (INDIA SKATE) registered in 1955, Permanent Head office A695 Shastri Nagar New Delhi India, is affiliated with World Skate (World Parent body of Roller Skating) since 1971. R.S.F.I is founder member of the Asian body World Skate Asia (In 1978). Roller Skating Federation of India was accorded recognition by the Government of India since September 1990 followed by recognition by the Indian Olympic Association.</p>
-          <p>National Championships are conducted for age groups, Cadet, Sub Juniors, Juniors, Seniors &amp; Masters (Men &amp; Women) for disciplines i.e. Skateboarding, Artistic Skating, Speed Skating, Inline Freestyle, Roller Freestyle, Roller Hockey, Inline Hockey, Inline Downhill, Inline Alpine, Roller Derby &amp; Roller Scooter, Skate cross.</p>
-          <p>Roller Skating is a part of All India University Games, SGFI Nationals, CBSE Nationals, KV Nationals and ICSE Nationals.</p>
-          <p>Indian Team is overall <strong>2nd in Asia</strong>. Roller Skating was included in the 1992 Olympic Games as a demonstration event and as a medal event in the 16th Asian Games 2010 in Guangzhou, 3rd Beach Asian Games 2012 in China, World University Games 2017 in Taiwan, 18th Asian Games 2018 in Indonesia, Youth Olympic Games 2018 in Argentina, 2020 Olympic Games &amp; 2024 Olympic Games.</p>
-          <p>India team has achieved <strong>2nd and 3rd position</strong> in Asian Championships. Roller skating is a medal event in National Games, Asian Games, Olympic Games, World University Championships and Youth Olympic Games.</p>
-        </div>
-      </div>
-    </section>
-  `);
+  mount("app-rsfi", "");
 }
 
 /* ── Cloudinary Optimization Helper (7-Day Rule) ──── */
