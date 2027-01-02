@@ -61,11 +61,33 @@ function initInteractions() {
     }, { passive: true });
   }
 
-  // Pause off-screen heavy CSS animations (hero skates & officials wheels/waves) for silky 60fps scrolling
+  // Pause off-screen heavy CSS animations & hero video for silky 60fps scrolling
+  const heroBgVideo = document.getElementById('heroBgVideo');
+  if (heroBgVideo && prefersReducedMotion) {
+    heroBgVideo.pause();
+    heroBgVideo.dataset.userPaused = '1';
+    const pBtn = document.getElementById('heroSkatePauseBtn');
+    if (pBtn) {
+      pBtn.setAttribute('title', 'Play video');
+      pBtn.setAttribute('aria-label', 'Play background video');
+      pBtn.innerHTML = '<i class="fa-solid fa-play" aria-hidden="true"></i>';
+    }
+  } else if (heroBgVideo) {
+    heroBgVideo.muted = true;
+    heroBgVideo.play().catch(() => {});
+  }
+
   if ('IntersectionObserver' in window) {
     const perfObs = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         entry.target.classList.toggle('is-offscreen', !entry.isIntersecting);
+        if (entry.target.id === 'home') {
+          const vid = document.getElementById('heroBgVideo');
+          if (vid && vid.dataset.userPaused !== '1') {
+            if (entry.isIntersecting) vid.play().catch(() => {});
+            else vid.pause();
+          }
+        }
       });
     }, { rootMargin: '80px 0px' });
     ['home', 'officials'].forEach(id => {
@@ -134,17 +156,32 @@ function initInteractions() {
     if (!dlg.open) dlg.showModal();
   });
 
-  // Tiny top-corner Pause / Play toggle for hero speed skate animation (event delegation survives re-renders)
+  // Tiny top-corner Pause / Play toggle for hero background video / animations (event delegation survives re-renders)
   document.addEventListener('click', (e) => {
     const pauseBtn = e.target.closest('#heroSkatePauseBtn');
     if (!pauseBtn) return;
+    const vid = document.getElementById('heroBgVideo');
     const stage = document.getElementById('heroSkateStage');
     const heroEl = document.getElementById('home');
-    if (!stage) return;
-    const isPaused = stage.classList.toggle('is-paused');
+    let isPaused;
+    if (vid) {
+      isPaused = !vid.paused;
+      if (isPaused) {
+        vid.pause();
+        vid.dataset.userPaused = '1';
+      } else {
+        delete vid.dataset.userPaused;
+        vid.play().catch(() => {});
+      }
+      if (stage) stage.classList.toggle('is-paused', isPaused);
+    } else if (stage) {
+      isPaused = stage.classList.toggle('is-paused');
+    } else {
+      return;
+    }
     if (heroEl) heroEl.classList.toggle('is-paused', isPaused);
-    pauseBtn.setAttribute('title', isPaused ? 'Play animation' : 'Pause animation');
-    pauseBtn.setAttribute('aria-label', isPaused ? 'Play skate animation' : 'Pause skate animation');
+    pauseBtn.setAttribute('title', isPaused ? 'Play video' : 'Pause video');
+    pauseBtn.setAttribute('aria-label', isPaused ? 'Play background video' : 'Pause background video');
     pauseBtn.innerHTML = isPaused
       ? '<i class="fa-solid fa-play" aria-hidden="true"></i>'
       : '<i class="fa-solid fa-pause" aria-hidden="true"></i>';

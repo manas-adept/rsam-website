@@ -426,11 +426,27 @@ function renderHero() {
     <div class="hero-cinema-backdrop-only" id="heroSkateStage" aria-hidden="true"></div>`;
 
   mount("app-hero", `
-    <section class="hero hero--banked hero--track-clean" id="home">
+    <section class="hero hero--banked hero--track-clean hero--video" id="home">
       <div class="hero-ambient-bg" aria-hidden="true">
         <div class="hero-track-backdrop"></div>
+        <video
+          class="hero-bg-video"
+          id="heroBgVideo"
+          autoplay
+          loop
+          muted
+          playsinline
+          preload="metadata"
+          poster="assets/branding/hero-banked-track.webp"
+        >
+          <source src="assets/branding/hero-video.mp4" type="video/mp4" />
+        </video>
         <div class="hero-vignette"></div>
       </div>
+
+      <button type="button" class="hero-skate-pause-btn hero-skate-pause-btn--corner" id="heroSkatePauseBtn" title="Pause video" aria-label="Pause background video">
+        <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      </button>
 
       <div class="hero-inner hero-inner--cinema">
         <div class="hero-content hero-content--arena">
