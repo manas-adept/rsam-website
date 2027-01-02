@@ -8762,12 +8762,16 @@ body.has-ticker .hero.hero--cinema {
 .hero-content--arena {
   position: relative;
   z-index: 5;
-  padding: 0.75rem 1.25rem 0.9rem;
-  border-radius: 18px;
-  background: radial-gradient(ellipse 85% 80% at 50% 45%, rgba(7, 8, 11, 0.76) 0%, rgba(7, 8, 11, 0.38) 62%, transparent 100%);
+  padding: 0.5rem 0.75rem;
+  border-radius: 0;
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 [data-theme="light"] .hero-content--arena {
-  background: radial-gradient(ellipse 85% 80% at 50% 45%, rgba(248, 250, 252, 0.88) 0%, rgba(248, 250, 252, 0.45) 68%, transparent 100%);
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 @media (max-width: 768px) {
